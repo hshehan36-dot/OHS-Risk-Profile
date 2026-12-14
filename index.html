@@ -166,7 +166,7 @@
     <select id="plantSelect" class="plant-selector" onchange="onPlantChange()">
       <option value="ALL">ALL PLANTS (Corporate Roll-up)</option>
     </select>
-    <input type="month" id="monthSelect" value="2026-03" onchange="renderAll()">
+    <input type="month" id="monthSelect" value="2026-12" onchange="renderAll()">
     <div class="sync-pill" id="syncStatus">
       <span class="dot" id="syncDot"></span>
       <span id="syncText">Connecting...</span>
@@ -187,7 +187,7 @@
 
 <main>
   <div class="info-banner" id="modeBanner">
-    <span><strong>Pre-Linked Google Sheets DB Active:</strong> Connected to your Apps Script endpoint for live multi-plant synchronization across all locations.</span>
+    <span id="dashboardSourceNote"><strong>Pre-Linked Google Sheets DB Active:</strong> Connected to your Apps Script endpoint for live multi-plant synchronization across all locations.</span>
     <button class="btn btn-sm btn-primary" onclick="syncFromGoogleSheets()">Sync Latest Now</button>
   </div>
 
@@ -261,6 +261,7 @@
           <thead>
             <tr>
               <th>Plant</th>
+              <th>Month</th>
               <th>Department</th>
               <th class="num">Prev R</th>
               <th class="num">Prev A</th>
@@ -516,11 +517,7 @@ let db = {
     { plant_code: 'BLI', plant_name: 'Brandix Lingerie Site 3', cluster: 'Cluster B', location: 'Koggala', ohs_lead: 'OHS Lead - BLI', status: 'Active' },
     { plant_code: 'BAW', plant_name: 'Brandix Apparel Welisara', cluster: 'Cluster B', location: 'Welisara', ohs_lead: 'OHS Lead - BAW', status: 'Active' }
   ],
-  risk_profile: [
-    { plant: 'BEC', month: '2026-03', dept: 'Manufacturing', prev_red: 0, prev_amber: 26, prev_green: 44, new_red: 1, new_amber: 5, new_green: 41, red_to_amber: 0, red_to_green: 1, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 },
-    { plant: 'BEC', month: '2026-03', dept: 'Cutting', prev_red: 0, prev_amber: 10, prev_green: 83, new_red: 0, new_amber: 0, new_green: 0, red_to_amber: 0, red_to_green: 0, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 },
-    { plant: 'BEC', month: '2026-03', dept: 'Engineering', prev_red: 1, prev_amber: 47, prev_green: 537, new_red: 0, new_amber: 0, new_green: 0, red_to_amber: 0, red_to_green: 0, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 }
-  ],
+  risk_profile: [],
   risk_grid: [],
   inventory: [],
   ra3w: []
@@ -528,6 +525,15 @@ let db = {
 
 let plantChart = null;
 let deptChart = null;
+
+function formatDateClean(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  return s;
+}
 
 function init() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -637,7 +643,7 @@ function getSelectedPlant() { return document.getElementById('plantSelect').valu
 function filterPlant(arr) {
   const p = getSelectedPlant();
   if (p === 'ALL') return arr;
-  return arr.filter(x => String(x.plant).toUpperCase() === p.toUpperCase());
+  return arr.filter(x => String(x.plant).trim().toUpperCase() === p.toUpperCase());
 }
 
 function calcProfileRow(r) {
@@ -653,48 +659,92 @@ function scoreBand(score) {
   return { label: 'Green', cls: 'badge-green' };
 }
 
+function getEffectiveDashboardData(selPlant, selMonth) {
+  const profFiltered = filterPlant(db.risk_profile).filter(r => !selMonth || String(r.month || '').trim() === selMonth);
+  let profTotal = 0;
+  profFiltered.forEach(r => { profTotal += calcProfileRow(r).total; });
+
+  if (profTotal > 0) {
+    return { source: 'Risk_Profile', rows: profFiltered, gridRows: [] };
+  }
+
+  // Fallback to Risk_Grid so Home Dashboard shows live data even when Risk_Profile counts are empty
+  const gridFiltered = filterPlant(db.risk_grid);
+  return { source: 'Risk_Grid', rows: [], gridRows: gridFiltered };
+}
+
 function renderAll() {
   const selPlant = getSelectedPlant();
   const selMonth = document.getElementById('monthSelect').value;
-  const profRows = filterPlant(db.risk_profile).filter(r => !selMonth || String(r.month) === selMonth);
+  const eff = getEffectiveDashboardData(selPlant, selMonth);
 
   let totR = 0, totA = 0, totG = 0;
-  profRows.forEach(r => {
-    const c = calcProfileRow(r);
-    totR += c.currR; totA += c.currA; totG += c.currG;
-  });
-  const grand = totR + totA + totG;
+  const deptMap = {};
 
+  if (eff.source === 'Risk_Profile') {
+    eff.rows.forEach(r => {
+      const c = calcProfileRow(r);
+      totR += c.currR; totA += c.currA; totG += c.currG;
+      deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
+    });
+    document.getElementById('dashboardSourceNote').innerHTML = '<strong>Live Risk_Profile Sync Active:</strong> Showing monthly department risk counts from Google Sheets.';
+  } else {
+    eff.gridRows.forEach(g => {
+      const sc = Number(g.riv_i || 0) * Number(g.riv_l || 0);
+      const b = scoreBand(sc);
+      if (b.label === 'Red') totR += 1;
+      else if (b.label === 'Amber') totA += 1;
+      else totG += 1;
+      const d = g.dept || 'General';
+      deptMap[d] = (deptMap[d] || 0) + 1;
+    });
+    document.getElementById('dashboardSourceNote').innerHTML = '<strong>Live Risk_Grid Roll-up Active:</strong> Risk_Profile counts are 0 for selected month, so Dashboard displays live counts from your <code>Risk_Grid</code> tab.';
+  }
+
+  const grand = totR + totA + totG;
   document.getElementById('kpiTotal').textContent = grand.toLocaleString();
-  document.getElementById('kpiScopeLabel').textContent = selPlant === 'ALL' ? `Across ${db.plants.length} Plants (${selMonth})` : `Plant: ${selPlant} (${selMonth})`;
+  document.getElementById('kpiScopeLabel').textContent = selPlant === 'ALL'
+    ? `Across ${db.plants.length} Plants (${eff.source})`
+    : `Plant: ${selPlant} (${eff.source})`;
   document.getElementById('kpiRed').textContent = totR.toLocaleString();
   document.getElementById('kpiAmber').textContent = totA.toLocaleString();
   document.getElementById('kpiGreen').textContent = totG.toLocaleString();
-  document.getElementById('kpiRedPct').textContent = grand ? ((totR/grand)*100).toFixed(1) + '% of active RAs' : '0%';
-  document.getElementById('kpiAmberPct').textContent = grand ? ((totA/grand)*100).toFixed(1) + '% of active RAs' : '0%';
-  document.getElementById('kpiGreenPct').textContent = grand ? ((totG/grand)*100).toFixed(1) + '% of active RAs' : '0%';
+  document.getElementById('kpiRedPct').textContent = grand ? ((totR/grand)*100).toFixed(1) + '% of active risks' : '0%';
+  document.getElementById('kpiAmberPct').textContent = grand ? ((totA/grand)*100).toFixed(1) + '% of active risks' : '0%';
+  document.getElementById('kpiGreenPct').textContent = grand ? ((totG/grand)*100).toFixed(1) + '% of active risks' : '0%';
 
   renderPlantSummary(selMonth);
-  renderProfileTable(profRows);
+  renderProfileTable(filterPlant(db.risk_profile));
   renderGridTable();
   renderInventoryTable();
   renderAuditTable();
   renderPlantsMaster();
-  renderCharts(selMonth, profRows);
+  renderCharts(selMonth, deptMap);
 }
 
 function renderPlantSummary(selMonth) {
   const tbody = document.getElementById('plantSummaryBody');
   tbody.innerHTML = '';
   db.plants.forEach(p => {
-    const rows = db.risk_profile.filter(r => r.plant === p.plant_code && (!selMonth || r.month === selMonth));
+    const pRows = db.risk_profile.filter(r => String(r.plant).trim() === p.plant_code && (!selMonth || String(r.month || '').trim() === selMonth));
     let prevT = 0, newT = 0, rSum = 0, aSum = 0, gSum = 0;
-    rows.forEach(r => {
+    pRows.forEach(r => {
       prevT += Number(r.prev_red||0) + Number(r.prev_amber||0) + Number(r.prev_green||0);
       newT += Number(r.new_red||0) + Number(r.new_amber||0) + Number(r.new_green||0);
       const c = calcProfileRow(r);
       rSum += c.currR; aSum += c.currA; gSum += c.currG;
     });
+
+    if (rSum + aSum + gSum === 0) {
+      const gRows = db.risk_grid.filter(g => String(g.plant).trim().toUpperCase() === p.plant_code.toUpperCase());
+      gRows.forEach(g => {
+        const b = scoreBand(Number(g.riv_i || 0) * Number(g.riv_l || 0));
+        if (b.label === 'Red') rSum += 1;
+        else if (b.label === 'Amber') aSum += 1;
+        else gSum += 1;
+      });
+    }
+
     tbody.innerHTML += `
       <tr>
         <td><span class="badge badge-plant">${p.plant_code}</span></td>
@@ -721,6 +771,7 @@ function renderProfileTable(rows) {
     tbody.innerHTML += `
       <tr>
         <td><span class="badge badge-plant">${r.plant}</span></td>
+        <td>${r.month || ''}</td>
         <td><strong>${r.dept}</strong></td>
         <td class="num">${r.prev_red}</td><td class="num">${r.prev_amber}</td><td class="num">${r.prev_green}</td>
         <td class="num">${r.new_red}</td><td class="num">${r.new_amber}</td><td class="num">${r.new_green}</td>
@@ -750,7 +801,7 @@ function renderGridTable() {
     tbody.innerHTML += `
       <tr>
         <td><span class="badge badge-plant">${g.plant}</span></td>
-        <td>#${g.id}</td><td>${g.date}</td><td>${g.dept}</td><td>${g.event}</td>
+        <td>#${g.id}</td><td>${formatDateClean(g.date)}</td><td>${g.dept}</td><td>${g.event}</td>
         <td><span class="badge ${rivB.cls}">${rivScore} (${rivB.label})</span></td>
         <td>${g.mitigation}</td><td>${mivHtml}</td><td>${g.status}</td>
         <td><button class="btn btn-sm btn-outline" onclick="verifyMiv('${g.plant}', ${g.id})">Verify MIV</button></td>
@@ -784,8 +835,8 @@ function renderAuditTable() {
     tbody.innerHTML += `
       <tr>
         <td><span class="badge badge-plant">${a.plant}</span></td>
-        <td>#${a.id}</td><td>${a.date}</td><td>${a.audit_type}</td><td>${a.location}</td>
-        <td>${a.description}</td><td>${a.action}</td><td>${a.who}</td><td>${a.target_date}</td>
+        <td>#${a.id}</td><td>${formatDateClean(a.date)}</td><td>${a.audit_type}</td><td>${a.location}</td>
+        <td>${a.description}</td><td>${a.action}</td><td>${a.who}</td><td>${formatDateClean(a.target_date)}</td>
         <td><span class="badge ${cls}">${a.status}</span></td>
         <td><button class="btn btn-sm btn-outline" onclick="toggleAudit('${a.plant}', ${a.id})">Toggle</button></td>
       </tr>
@@ -807,13 +858,25 @@ function renderPlantsMaster() {
   });
 }
 
-function renderCharts(selMonth, profRows) {
+function renderCharts(selMonth, deptMap) {
   const labels = db.plants.map(p => p.plant_code);
   const redData = [], amberData = [], greenData = [];
+
   db.plants.forEach(p => {
-    const rows = db.risk_profile.filter(r => r.plant === p.plant_code && (!selMonth || r.month === selMonth));
+    const pRows = db.risk_profile.filter(r => String(r.plant).trim() === p.plant_code && (!selMonth || String(r.month || '').trim() === selMonth));
     let rS = 0, aS = 0, gS = 0;
-    rows.forEach(r => { const c = calcProfileRow(r); rS += c.currR; aS += c.currA; gS += c.currG; });
+    pRows.forEach(r => { const c = calcProfileRow(r); rS += c.currR; aS += c.currA; gS += c.currG; });
+
+    if (rS + aS + gS === 0) {
+      const gRows = db.risk_grid.filter(g => String(g.plant).trim().toUpperCase() === p.plant_code.toUpperCase());
+      gRows.forEach(g => {
+        const b = scoreBand(Number(g.riv_i || 0) * Number(g.riv_l || 0));
+        if (b.label === 'Red') rS += 1;
+        else if (b.label === 'Amber') aS += 1;
+        else gS += 1;
+      });
+    }
+
     redData.push(rS); amberData.push(aS); greenData.push(gS);
   });
 
@@ -835,11 +898,6 @@ function renderCharts(selMonth, profRows) {
     }
   });
 
-  const deptMap = {};
-  profRows.forEach(r => {
-    const c = calcProfileRow(r);
-    deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
-  });
   if (deptChart) deptChart.destroy();
   deptChart = new Chart(document.getElementById('deptBreakdownChart'), {
     type: 'doughnut',
@@ -849,7 +907,7 @@ function renderCharts(selMonth, profRows) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { title: { display: true, text: 'Active RAs by Department (' + getSelectedPlant() + ')', color: '#f8fafc' }, legend: { position: 'right', labels: { color: '#cbd5e1' } } }
+      plugins: { title: { display: true, text: 'Active Risks by Department (' + getSelectedPlant() + ')', color: '#f8fafc' }, legend: { position: 'right', labels: { color: '#cbd5e1' } } }
     }
   });
 }
@@ -1001,7 +1059,7 @@ function cycleInvStatus(plant, id) {
 function submitAudit() {
   const plant = document.getElementById('auPlant').value;
   const a = {
-    plant, id: db.ra3w.length + 1, month: 'March', date: new Date().toISOString().slice(0,10),
+    plant, id: db.ra3w.length + 1, month: 'December', date: new Date().toISOString().slice(0,10),
     audit_type: document.getElementById('auType').value,
     location: document.getElementById('auLoc').value,
     observed_by: document.getElementById('auObsBy').value,
