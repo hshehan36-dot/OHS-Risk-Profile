@@ -44,8 +44,7 @@
     background: var(--accent); color: #0f172a; font-weight: 800;
     padding: 6px 10px; border-radius: 6px; font-size: 13px; letter-spacing: 0.5px;
   }
-  .brand h1 { font-size: 17px; font-weight: 700; }
-  .brand p { font-size: 11px; color: var(--text-muted); }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
 
   .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   select, input, textarea {
@@ -145,7 +144,7 @@
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
   .info-banner {
-    background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.35);
+    background: var(--surface); border: 1px solid var(--border);
     padding: 10px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 16px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   }
@@ -158,7 +157,6 @@
     <div class="brand-badge">HS AUTOMATION</div>
     <div>
       <h1>Multi-Plant OHS Risk Profile & Risk Grid System</h1>
-      <p>Centralized Google Drive (Google Sheets + Apps Script) Enterprise Architecture</p>
     </div>
   </div>
 
@@ -172,8 +170,7 @@
       <span class="dot" id="syncDot"></span>
       <span id="syncText">Connecting...</span>
     </div>
-    <button class="btn btn-outline" onclick="openModal('dbModal')">DB Endpoint</button>
-    <button class="btn btn-primary" onclick="syncFromGoogleSheets()">Sync DB</button>
+    <button class="btn btn-primary" onclick="syncFromGoogleSheets()">Sync</button>
   </div>
 </header>
 
@@ -188,8 +185,8 @@
 
 <main>
   <div class="info-banner" id="modeBanner">
-    <span id="dashboardSourceNote"><strong>Pre-Linked Google Sheets DB Active:</strong> Connected to your Apps Script endpoint for live multi-plant synchronization across all locations.</span>
-    <button class="btn btn-sm btn-primary" onclick="syncFromGoogleSheets()">Sync Latest Now</button>
+    <span id="dashboardSourceNote">Multi-Plant OHS Risk Overview</span>
+    <button class="btn btn-sm btn-outline" onclick="syncFromGoogleSheets()">Refresh</button>
   </div>
 
   <section id="view-dashboard" class="view active">
@@ -223,7 +220,7 @@
 
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">Plant-by-Plant Risk Summary (Corporate ESG Roll-up)</div>
+        <div class="panel-title">Plant-by-Plant Risk Summary</div>
       </div>
       <div class="table-wrap">
         <table>
@@ -320,7 +317,7 @@
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title">Plant RA Scope Inventory & Unified Intake</div>
-        <button class="btn btn-primary" onclick="openIntakeModal()">+ New RA Assessment (Auto-Sync Profile & Grid)</button>
+        <button class="btn btn-primary" onclick="openIntakeModal()">+ New RA Assessment</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -375,7 +372,7 @@
   <section id="view-plants" class="view">
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">Registered Plants / Factories (Multi-Location Registry)</div>
+        <div class="panel-title">Registered Plants / Factories</div>
         <button class="btn btn-primary" onclick="openModal('plantModal')">+ Register New Plant</button>
       </div>
       <div class="table-wrap">
@@ -397,21 +394,6 @@
   </section>
 </main>
 
-<div class="modal-backdrop" id="dbModal">
-  <div class="modal">
-    <h3>Google Drive (Google Sheets + Apps Script) Endpoint</h3>
-    <div class="form-group full">
-      <label>Google Apps Script Web App URL (/exec)</label>
-      <input type="url" id="gasUrlInput" value="https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec">
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="disconnectGas()">Reset to Default URL</button>
-      <button class="btn btn-outline" onclick="closeModal('dbModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveGasUrl()">Save & Sync Now</button>
-    </div>
-  </div>
-</div>
-
 <div class="modal-backdrop" id="plantModal">
   <div class="modal">
     <h3>Register New Plant / Location</h3>
@@ -431,7 +413,7 @@
 
 <div class="modal-backdrop" id="intakeModal">
   <div class="modal">
-    <h3>+ New RA Assessment (Multi-Plant Intake)</h3>
+    <h3>+ New RA Assessment</h3>
     <div class="form-grid">
       <div class="form-group"><label>Target Plant</label><select id="inPlant"></select></div>
       <div class="form-group"><label>Department</label><select id="inDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
@@ -445,7 +427,7 @@
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('intakeModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="submitIntake()">Save & Sync to Plant DB</button>
+      <button class="btn btn-primary" onclick="submitIntake()">Save & Sync</button>
     </div>
   </div>
 </div>
@@ -508,7 +490,6 @@
 
 <script>
 const STORAGE_KEY = 'hs_multiplant_ohs_db_v2';
-const GAS_URL_KEY = 'hs_multiplant_gas_url';
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec';
 
 let db = {
@@ -589,16 +570,8 @@ function init() {
   if (saved) {
     try { db = JSON.parse(saved); } catch(e) {}
   }
-  let gasUrl = localStorage.getItem(GAS_URL_KEY);
-  if (!gasUrl && DEFAULT_GAS_URL) {
-    gasUrl = DEFAULT_GAS_URL;
-    localStorage.setItem(GAS_URL_KEY, gasUrl);
-  }
-  if (gasUrl) {
-    document.getElementById('gasUrlInput').value = gasUrl;
-    updateSyncUI(true, 'Connecting to Google Drive DB...');
-    syncFromGoogleSheets();
-  }
+  updateSyncUI(true, 'Connecting...');
+  syncFromGoogleSheets();
   populatePlantDropdowns();
   renderAll();
 }
@@ -614,27 +587,10 @@ function clearMonthFilter() {
   renderAll();
 }
 
-function saveGasUrl() {
-  const url = document.getElementById('gasUrlInput').value.trim();
-  if (!url) return alert('Enter valid URL.');
-  localStorage.setItem(GAS_URL_KEY, url);
-  closeModal('dbModal');
-  syncFromGoogleSheets();
-}
-
-function disconnectGas() {
-  localStorage.setItem(GAS_URL_KEY, DEFAULT_GAS_URL);
-  document.getElementById('gasUrlInput').value = DEFAULT_GAS_URL;
-  closeModal('dbModal');
-  syncFromGoogleSheets();
-}
-
 async function syncFromGoogleSheets() {
-  const url = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
-  if (!url) return;
   updateSyncUI(true, 'Syncing...');
   try {
-    const res = await fetch(url + '?action=getAll&plant=ALL');
+    const res = await fetch(DEFAULT_GAS_URL + '?action=getAll&plant=ALL');
     const json = await res.json();
     if (json.status === 'ok') {
       if (json.plants && json.plants.length) db.plants = json.plants;
@@ -645,22 +601,20 @@ async function syncFromGoogleSheets() {
       saveLocal();
       populatePlantDropdowns();
       renderAll();
-      updateSyncUI(true, 'Live: Google Drive DB');
+      updateSyncUI(true, 'Live Sync');
     } else {
-      updateSyncUI(false, 'DB Error');
+      updateSyncUI(false, 'Sync Error');
     }
   } catch (err) {
-    updateSyncUI(false, 'Offline / Cache');
+    updateSyncUI(false, 'Offline');
     console.error(err);
   }
 }
 
 async function postToGas(payload) {
-  const url = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
-  if (!url) return;
-  updateSyncUI(true, 'Saving to Drive...');
+  updateSyncUI(true, 'Saving...');
   try {
-    await fetch(url, {
+    await fetch(DEFAULT_GAS_URL, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'application/json' },
@@ -750,7 +704,7 @@ function renderAll() {
       totR += c.currR; totA += c.currA; totG += c.currG;
       deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
     });
-    document.getElementById('dashboardSourceNote').innerHTML = `<strong>Live Risk_Profile Sync Active:</strong> Showing monthly department risk counts (${selMonth || 'All Months'}).`;
+    document.getElementById('dashboardSourceNote').textContent = `Showing monthly department risk counts (${selMonth || 'All Months'}).`;
   } else {
     eff.gridRows.forEach(g => {
       const sc = Number(g.riv_i || 0) * Number(g.riv_l || 0);
@@ -761,7 +715,7 @@ function renderAll() {
       const d = g.dept || 'General';
       deptMap[d] = (deptMap[d] || 0) + 1;
     });
-    document.getElementById('dashboardSourceNote').innerHTML = `<strong>Live Risk_Grid Roll-up Active (${selMonth || 'All Months'}):</strong> Showing live counts from <code>Risk_Grid</code> for the selected filter.`;
+    document.getElementById('dashboardSourceNote').textContent = `Showing risk register summary (${selMonth || 'All Months'}).`;
   }
 
   const grand = totR + totA + totG;
