@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HS Automation | Multi-Plant OHS Risk Profile & Risk Grid System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.16);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: var(--accent); color: #0f172a; font-weight: 800;
+    padding: 6px 10px; border-radius: 6px; font-size: 13px; letter-spacing: 0.5px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; }
+  .brand p { font-size: 11px; color: var(--text-muted); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  select, input, textarea {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 6px; font-size: 13px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  .plant-selector {
+    background: #0f172a; border: 1.5px solid var(--accent); font-weight: 700; color: var(--accent);
+    padding: 7px 14px;
+  }
+
+  .btn {
+    padding: 7px 14px; border-radius: 6px; border: none; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+    padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+  .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  nav.tabs {
+    display: flex; gap: 4px; padding: 10px 24px 0; background: #0f172a;
+    border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  nav.tabs button {
+    background: transparent; border: none; color: var(--text-muted);
+    padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,0.06); }
+
+  main { padding: 20px 24px; max-width: 1550px; width: 100%; margin: 0 auto; flex: 1; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 28px; font-weight: 800; margin: 6px 0 4px; }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 20px;
+  }
+  .panel-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .panel-title { font-size: 15px; font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--surface-2); color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .badge-red { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .badge-amber { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+  .badge-green { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .badge-plant { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; height: 310px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal h3 { margin-bottom: 14px; font-size: 16px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+  .info-banner {
+    background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.35);
+    padding: 10px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">HS AUTOMATION</div>
+    <div>
+      <h1>Multi-Plant OHS Risk Profile & Risk Grid System</h1>
+      <p>Centralized Google Drive (Google Sheets + Apps Script) Enterprise Architecture</p>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <select id="plantSelect" class="plant-selector" onchange="onPlantChange()">
+      <option value="ALL">ALL PLANTS (Corporate Roll-up)</option>
+    </select>
+    <input type="month" id="monthSelect" value="2026-03" onchange="renderAll()">
+    <div class="sync-pill" id="syncStatus">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Connecting...</span>
+    </div>
+    <button class="btn btn-outline" onclick="openModal('dbModal')">DB Endpoint</button>
+    <button class="btn btn-primary" onclick="syncFromGoogleSheets()">Sync DB</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('dashboard', this)">Executive & Plant Dashboard</button>
+  <button onclick="switchTab('profile', this)">Monthly Risk Profile Tracker</button>
+  <button onclick="switchTab('grid', this)">4x4 Risk Grid & Mitigation</button>
+  <button onclick="switchTab('inventory', this)">RA Inventory & Intake</button>
+  <button onclick="switchTab('audit', this)">3W Audit & Inspections</button>
+  <button onclick="switchTab('plants', this)">Plants / Sites Master</button>
+</nav>
+
+<main>
+  <div class="info-banner" id="modeBanner">
+    <span><strong>Pre-Linked Google Sheets DB Active:</strong> Connected to your Apps Script endpoint for live multi-plant synchronization across all locations.</span>
+    <button class="btn btn-sm btn-primary" onclick="syncFromGoogleSheets()">Sync Latest Now</button>
+  </div>
+
+  <section id="view-dashboard" class="view active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Active Risk Assessments</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiScopeLabel">Across All Plants</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">High Risk (Red Band: 12-16)</div>
+        <div class="kpi-value" id="kpiRed" style="color:var(--red)">0</div>
+        <div class="kpi-sub" id="kpiRedPct">0% of total risk profile</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Medium Risk (Amber Band: 6-9)</div>
+        <div class="kpi-value" id="kpiAmber" style="color:var(--amber)">0</div>
+        <div class="kpi-sub" id="kpiAmberPct">0% of total risk profile</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Low Risk (Green Band: 1-4)</div>
+        <div class="kpi-value" id="kpiGreen" style="color:var(--green)">0</div>
+        <div class="kpi-sub" id="kpiGreenPct">0% of total risk profile</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-box"><canvas id="plantComparisonChart"></canvas></div>
+      <div class="chart-box"><canvas id="deptBreakdownChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Plant-by-Plant Risk Summary (Corporate ESG Roll-up)</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant Code</th>
+              <th>Plant Name</th>
+              <th>Cluster</th>
+              <th>Location</th>
+              <th class="num">Prev Total</th>
+              <th class="num">New RAs</th>
+              <th class="num">Red (High)</th>
+              <th class="num">Amber (Med)</th>
+              <th class="num">Green (Low)</th>
+              <th class="num">Current Total</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="plantSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-profile" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Monthly Department Risk Movement & Transitions</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openTransitionModal()">Log Risk Transition (R/A/G)</button>
+          <button class="btn btn-outline" onclick="rolloverMonth()">Rollover Month Closing -> Next Opening</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th>
+              <th>Department</th>
+              <th class="num">Prev R</th>
+              <th class="num">Prev A</th>
+              <th class="num">Prev G</th>
+              <th class="num">New R</th>
+              <th class="num">New A</th>
+              <th class="num">New G</th>
+              <th class="num">R->A</th>
+              <th class="num">R->G</th>
+              <th class="num">A->G</th>
+              <th class="num">G->A</th>
+              <th class="num">G->R</th>
+              <th class="num">A->R</th>
+              <th class="num">Curr R</th>
+              <th class="num">Curr A</th>
+              <th class="num">Curr G</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="profileTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-grid" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">4x4 Risk Grid (RIV vs MIV Residual Risk Register)</div>
+        <button class="btn btn-primary" onclick="openModal('gridModal')">+ Add Risk Grid Entry</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Department</th>
+              <th>Hazard / Event</th>
+              <th>RIV (IxL)</th>
+              <th>Mitigation Controls</th>
+              <th>MIV (IxL)</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="gridTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-inventory" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Plant RA Scope Inventory & Unified Intake</div>
+        <button class="btn btn-primary" onclick="openIntakeModal()">+ New RA Assessment (Auto-Sync Profile & Grid)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th>
+              <th>RA ID</th>
+              <th>Floor / Location</th>
+              <th>Department</th>
+              <th>Owner</th>
+              <th>Scope / Machine</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-audit" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">3W Audit & Safety Walkthrough Tracker</div>
+        <button class="btn btn-primary" onclick="openAuditModal()">+ Log 3W Observation</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Audit Type</th>
+              <th>Location</th>
+              <th>Observation</th>
+              <th>Corrective Action</th>
+              <th>Responsible</th>
+              <th>Target Date</th>
+              <th>Status</th>
+              <th>Toggle</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-plants" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Registered Plants / Factories (Multi-Location Registry)</div>
+        <button class="btn btn-primary" onclick="openModal('plantModal')">+ Register New Plant</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant Code</th>
+              <th>Plant / Facility Name</th>
+              <th>Cluster / SBU</th>
+              <th>City / District</th>
+              <th>OHS Lead</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="plantsMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="dbModal">
+  <div class="modal">
+    <h3>Google Drive (Google Sheets + Apps Script) Endpoint</h3>
+    <div class="form-group full">
+      <label>Google Apps Script Web App URL (/exec)</label>
+      <input type="url" id="gasUrlInput" value="https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="disconnectGas()">Reset to Default URL</button>
+      <button class="btn btn-outline" onclick="closeModal('dbModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGasUrl()">Save & Sync Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="plantModal">
+  <div class="modal">
+    <h3>Register New Plant / Location</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant Code</label><input type="text" id="newPlantCode" placeholder="BKG" maxlength="8"></div>
+      <div class="form-group"><label>Plant Full Name</label><input type="text" id="newPlantName" placeholder="Brandix Koggala"></div>
+      <div class="form-group"><label>Cluster / SBU</label><input type="text" id="newPlantCluster" placeholder="Cluster B"></div>
+      <div class="form-group"><label>Location / District</label><input type="text" id="newPlantLoc" placeholder="Koggala"></div>
+      <div class="form-group full"><label>OHS Lead</label><input type="text" id="newPlantLead" placeholder="Name / Email"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('plantModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewPlant()">Register Plant</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="intakeModal">
+  <div class="modal">
+    <h3>+ New RA Assessment (Multi-Plant Intake)</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Target Plant</label><select id="inPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="inDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group"><label>Floor</label><input type="text" id="inFloor" value="Ground Floor"></div>
+      <div class="form-group"><label>Area / Line Location</label><input type="text" id="inLocation" placeholder="Sewing Line 04"></div>
+      <div class="form-group"><label>Scope / Machine / Activity</label><input type="text" id="inScope" placeholder="Overlock Machine"></div>
+      <div class="form-group"><label>Risk Owner</label><input type="text" id="inOwner" placeholder="Department Head"></div>
+      <div class="form-group"><label>Initial Impact (1-4)</label><select id="inImpact"><option value="1">1 - Minor</option><option value="2">2 - Moderate</option><option value="3" selected>3 - Serious</option><option value="4">4 - Major/Fatal</option></select></div>
+      <div class="form-group"><label>Initial Likelihood (1-4)</label><select id="inLikelihood"><option value="1">1 - Rare</option><option value="2">2 - Possible</option><option value="3" selected>3 - Likely</option><option value="4">4 - Almost Certain</option></select></div>
+      <div class="form-group full"><label>Control / Mitigation Plan</label><input type="text" id="inMitigation" placeholder="Engineering guard, SOP, PPE..."></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('intakeModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitIntake()">Save & Sync to Plant DB</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="transModal">
+  <div class="modal">
+    <h3>Log Risk Band Transition</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="trPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="trDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group"><label>Transition Direction</label><select id="trType"><option value="red_to_amber">Red -> Amber</option><option value="red_to_green">Red -> Green</option><option value="amber_to_green">Amber -> Green</option><option value="green_to_amber">Green -> Amber</option><option value="green_to_red">Green -> Red</option><option value="amber_to_red">Amber -> Red</option></select></div>
+      <div class="form-group"><label>Count</label><input type="number" id="trCount" value="1" min="1"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('transModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitTransition()">Record Transition</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="auditModal">
+  <div class="modal">
+    <h3>Log 3W Audit / Safety Walkthrough</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="auPlant"></select></div>
+      <div class="form-group"><label>Audit Type</label><input type="text" id="auType" value="OHS Walkthrough"></div>
+      <div class="form-group"><label>Location</label><input type="text" id="auLoc" placeholder="Boiler Room"></div>
+      <div class="form-group"><label>Observed By</label><input type="text" id="auObsBy" placeholder="OHS Officer"></div>
+      <div class="form-group full"><label>Observation Description</label><input type="text" id="auDesc" placeholder="Unsafe act/condition"></div>
+      <div class="form-group full"><label>Corrective Action</label><input type="text" id="auAction" placeholder="Required action"></div>
+      <div class="form-group"><label>Responsible (Who)</label><input type="text" id="auWho" placeholder="Engineering"></div>
+      <div class="form-group"><label>Target Date (When)</label><input type="date" id="auWhen" value="2026-04-30"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('auditModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAudit()">Save Audit Item</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="gridModal">
+  <div class="modal">
+    <h3>Add 4x4 Risk Grid Entry</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="grPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="grDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group full"><label>Hazard / Risk Event</label><input type="text" id="grEvent" placeholder="Describe risk scenario"></div>
+      <div class="form-group"><label>RIV Impact (1-4)</label><select id="grRivI"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="form-group"><label>RIV Likelihood (1-4)</label><select id="grRivL"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="form-group full"><label>Mitigation Controls</label><input type="text" id="grMit" placeholder="Control measures"></div>
+      <div class="form-group"><label>Owner (Who)</label><input type="text" id="grWho" placeholder="OHS / Engineering"></div>
+      <div class="form-group"><label>Target Date (When)</label><input type="date" id="grWhen" value="2026-05-15"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('gridModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitGrid()">Add to Risk Grid</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'hs_multiplant_ohs_db_v1';
+const GAS_URL_KEY = 'hs_multiplant_gas_url';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec';
+
+let db = {
+  plants: [
+    { plant_code: 'BEC', plant_name: 'Brandix Essentials Central', cluster: 'Cluster A', location: 'Colombo', ohs_lead: 'OHS Lead - BEC', status: 'Active' },
+    { plant_code: 'BEL', plant_name: 'Brandix Essentials Logistics', cluster: 'Cluster A', location: 'Avissawella', ohs_lead: 'OHS Lead - BEL', status: 'Active' },
+    { plant_code: 'BLI', plant_name: 'Brandix Lingerie Site 3', cluster: 'Cluster B', location: 'Koggala', ohs_lead: 'OHS Lead - BLI', status: 'Active' },
+    { plant_code: 'BAW', plant_name: 'Brandix Apparel Welisara', cluster: 'Cluster B', location: 'Welisara', ohs_lead: 'OHS Lead - BAW', status: 'Active' }
+  ],
+  risk_profile: [
+    { plant: 'BEC', month: '2026-03', dept: 'Manufacturing', prev_red: 0, prev_amber: 26, prev_green: 44, new_red: 1, new_amber: 5, new_green: 41, red_to_amber: 0, red_to_green: 1, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 },
+    { plant: 'BEC', month: '2026-03', dept: 'Cutting', prev_red: 0, prev_amber: 10, prev_green: 83, new_red: 0, new_amber: 0, new_green: 0, red_to_amber: 0, red_to_green: 0, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 },
+    { plant: 'BEC', month: '2026-03', dept: 'Engineering', prev_red: 1, prev_amber: 47, prev_green: 537, new_red: 0, new_amber: 0, new_green: 0, red_to_amber: 0, red_to_green: 0, amber_to_green: 0, green_to_amber: 0, green_to_red: 0, amber_to_red: 0 }
+  ],
+  risk_grid: [],
+  inventory: [],
+  ra3w: []
+};
+
+let plantChart = null;
+let deptChart = null;
+
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { db = JSON.parse(saved); } catch(e) {}
+  }
+  let gasUrl = localStorage.getItem(GAS_URL_KEY);
+  if (!gasUrl && DEFAULT_GAS_URL) {
+    gasUrl = DEFAULT_GAS_URL;
+    localStorage.setItem(GAS_URL_KEY, gasUrl);
+  }
+  if (gasUrl) {
+    document.getElementById('gasUrlInput').value = gasUrl;
+    updateSyncUI(true, 'Connecting to Google Drive DB...');
+    syncFromGoogleSheets();
+  }
+  populatePlantDropdowns();
+  renderAll();
+}
+
+function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function updateSyncUI(online, label) {
+  document.getElementById('syncDot').className = online ? 'dot online' : 'dot';
+  document.getElementById('syncText').textContent = label;
+}
+
+function saveGasUrl() {
+  const url = document.getElementById('gasUrlInput').value.trim();
+  if (!url) return alert('Enter valid URL.');
+  localStorage.setItem(GAS_URL_KEY, url);
+  closeModal('dbModal');
+  syncFromGoogleSheets();
+}
+
+function disconnectGas() {
+  localStorage.setItem(GAS_URL_KEY, DEFAULT_GAS_URL);
+  document.getElementById('gasUrlInput').value = DEFAULT_GAS_URL;
+  closeModal('dbModal');
+  syncFromGoogleSheets();
+}
+
+async function syncFromGoogleSheets() {
+  const url = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
+  if (!url) return;
+  updateSyncUI(true, 'Syncing...');
+  try {
+    const res = await fetch(url + '?action=getAll&plant=ALL');
+    const json = await res.json();
+    if (json.status === 'ok') {
+      if (json.plants && json.plants.length) db.plants = json.plants;
+      db.risk_profile = json.risk_profile || [];
+      db.risk_grid = json.risk_grid || [];
+      db.inventory = json.inventory || [];
+      db.ra3w = json.ra3w || [];
+      saveLocal();
+      populatePlantDropdowns();
+      renderAll();
+      updateSyncUI(true, 'Live: Google Drive DB');
+    } else {
+      updateSyncUI(false, 'DB Error');
+    }
+  } catch (err) {
+    updateSyncUI(false, 'Offline / Cache');
+    console.error(err);
+  }
+}
+
+async function postToGas(payload) {
+  const url = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
+  if (!url) return;
+  updateSyncUI(true, 'Saving to Drive...');
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    setTimeout(() => syncFromGoogleSheets(), 1200);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function populatePlantDropdowns() {
+  const mainSel = document.getElementById('plantSelect');
+  const curVal = mainSel.value || 'ALL';
+  mainSel.innerHTML = '<option value="ALL">ALL PLANTS (Corporate Roll-up)</option>';
+  db.plants.forEach(p => {
+    mainSel.innerHTML += `<option value="${p.plant_code}">${p.plant_code} - ${p.plant_name}</option>`;
+  });
+  mainSel.value = curVal;
+
+  ['inPlant', 'trPlant', 'auPlant', 'grPlant'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '';
+    db.plants.forEach(p => {
+      el.innerHTML += `<option value="${p.plant_code}">${p.plant_code} - ${p.plant_name}</option>`;
+    });
+    if (curVal !== 'ALL') el.value = curVal;
+  });
+}
+
+function onPlantChange() { populatePlantDropdowns(); renderAll(); }
+function getSelectedPlant() { return document.getElementById('plantSelect').value; }
+function filterPlant(arr) {
+  const p = getSelectedPlant();
+  if (p === 'ALL') return arr;
+  return arr.filter(x => String(x.plant).toUpperCase() === p.toUpperCase());
+}
+
+function calcProfileRow(r) {
+  const currR = Math.max(0, Number(r.prev_red||0) + Number(r.new_red||0) - Number(r.red_to_amber||0) - Number(r.red_to_green||0) + Number(r.green_to_red||0) + Number(r.amber_to_red||0));
+  const currA = Math.max(0, Number(r.prev_amber||0) + Number(r.new_amber||0) + Number(r.red_to_amber||0) + Number(r.green_to_amber||0) - Number(r.amber_to_green||0) - Number(r.amber_to_red||0));
+  const currG = Math.max(0, Number(r.prev_green||0) + Number(r.new_green||0) + Number(r.red_to_green||0) + Number(r.amber_to_green||0) - Number(r.green_to_amber||0) - Number(r.green_to_red||0));
+  return { currR, currA, currG, total: currR + currA + currG };
+}
+
+function scoreBand(score) {
+  if (score >= 12) return { label: 'Red', cls: 'badge-red' };
+  if (score >= 6) return { label: 'Amber', cls: 'badge-amber' };
+  return { label: 'Green', cls: 'badge-green' };
+}
+
+function renderAll() {
+  const selPlant = getSelectedPlant();
+  const selMonth = document.getElementById('monthSelect').value;
+  const profRows = filterPlant(db.risk_profile).filter(r => !selMonth || String(r.month) === selMonth);
+
+  let totR = 0, totA = 0, totG = 0;
+  profRows.forEach(r => {
+    const c = calcProfileRow(r);
+    totR += c.currR; totA += c.currA; totG += c.currG;
+  });
+  const grand = totR + totA + totG;
+
+  document.getElementById('kpiTotal').textContent = grand.toLocaleString();
+  document.getElementById('kpiScopeLabel').textContent = selPlant === 'ALL' ? `Across ${db.plants.length} Plants (${selMonth})` : `Plant: ${selPlant} (${selMonth})`;
+  document.getElementById('kpiRed').textContent = totR.toLocaleString();
+  document.getElementById('kpiAmber').textContent = totA.toLocaleString();
+  document.getElementById('kpiGreen').textContent = totG.toLocaleString();
+  document.getElementById('kpiRedPct').textContent = grand ? ((totR/grand)*100).toFixed(1) + '% of active RAs' : '0%';
+  document.getElementById('kpiAmberPct').textContent = grand ? ((totA/grand)*100).toFixed(1) + '% of active RAs' : '0%';
+  document.getElementById('kpiGreenPct').textContent = grand ? ((totG/grand)*100).toFixed(1) + '% of active RAs' : '0%';
+
+  renderPlantSummary(selMonth);
+  renderProfileTable(profRows);
+  renderGridTable();
+  renderInventoryTable();
+  renderAuditTable();
+  renderPlantsMaster();
+  renderCharts(selMonth, profRows);
+}
+
+function renderPlantSummary(selMonth) {
+  const tbody = document.getElementById('plantSummaryBody');
+  tbody.innerHTML = '';
+  db.plants.forEach(p => {
+    const rows = db.risk_profile.filter(r => r.plant === p.plant_code && (!selMonth || r.month === selMonth));
+    let prevT = 0, newT = 0, rSum = 0, aSum = 0, gSum = 0;
+    rows.forEach(r => {
+      prevT += Number(r.prev_red||0) + Number(r.prev_amber||0) + Number(r.prev_green||0);
+      newT += Number(r.new_red||0) + Number(r.new_amber||0) + Number(r.new_green||0);
+      const c = calcProfileRow(r);
+      rSum += c.currR; aSum += c.currA; gSum += c.currG;
+    });
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${p.plant_code}</span></td>
+        <td><strong>${p.plant_name}</strong></td>
+        <td>${p.cluster}</td>
+        <td>${p.location}</td>
+        <td class="num">${prevT}</td>
+        <td class="num">+${newT}</td>
+        <td class="num"><span class="badge badge-red">${rSum}</span></td>
+        <td class="num"><span class="badge badge-amber">${aSum}</span></td>
+        <td class="num"><span class="badge badge-green">${gSum}</span></td>
+        <td class="num"><strong>${rSum + aSum + gSum}</strong></td>
+        <td><button class="btn btn-sm btn-outline" onclick="document.getElementById('plantSelect').value='${p.plant_code}'; onPlantChange();">Open Plant</button></td>
+      </tr>
+    `;
+  });
+}
+
+function renderProfileTable(rows) {
+  const tbody = document.getElementById('profileTableBody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const c = calcProfileRow(r);
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${r.plant}</span></td>
+        <td><strong>${r.dept}</strong></td>
+        <td class="num">${r.prev_red}</td><td class="num">${r.prev_amber}</td><td class="num">${r.prev_green}</td>
+        <td class="num">${r.new_red}</td><td class="num">${r.new_amber}</td><td class="num">${r.new_green}</td>
+        <td class="num">${r.red_to_amber}</td><td class="num">${r.red_to_green}</td><td class="num">${r.amber_to_green}</td>
+        <td class="num">${r.green_to_amber}</td><td class="num">${r.green_to_red}</td><td class="num">${r.amber_to_red}</td>
+        <td class="num"><span class="badge badge-red">${c.currR}</span></td>
+        <td class="num"><span class="badge badge-amber">${c.currA}</span></td>
+        <td class="num"><span class="badge badge-green">${c.currG}</span></td>
+        <td class="num"><strong>${c.total}</strong></td>
+      </tr>
+    `;
+  });
+}
+
+function renderGridTable() {
+  const tbody = document.getElementById('gridTableBody');
+  tbody.innerHTML = '';
+  filterPlant(db.risk_grid).forEach(g => {
+    const rivScore = Number(g.riv_i) * Number(g.riv_l);
+    const rivB = scoreBand(rivScore);
+    let mivHtml = '<span style="color:var(--text-muted)">Pending</span>';
+    if (g.miv_i && g.miv_l) {
+      const mivScore = Number(g.miv_i) * Number(g.miv_l);
+      const mivB = scoreBand(mivScore);
+      mivHtml = `<span class="badge ${mivB.cls}">${mivScore} (${mivB.label})</span>`;
+    }
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${g.plant}</span></td>
+        <td>#${g.id}</td><td>${g.date}</td><td>${g.dept}</td><td>${g.event}</td>
+        <td><span class="badge ${rivB.cls}">${rivScore} (${rivB.label})</span></td>
+        <td>${g.mitigation}</td><td>${mivHtml}</td><td>${g.status}</td>
+        <td><button class="btn btn-sm btn-outline" onclick="verifyMiv('${g.plant}', ${g.id})">Verify MIV</button></td>
+      </tr>
+    `;
+  });
+}
+
+function renderInventoryTable() {
+  const tbody = document.getElementById('inventoryTableBody');
+  tbody.innerHTML = '';
+  filterPlant(db.inventory).forEach(item => {
+    const stCls = item.status === 'Done' ? 'badge-green' : (item.status === 'TB Review' ? 'badge-amber' : 'badge-red');
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${item.plant}</span></td>
+        <td><strong>${item.id}</strong></td><td>${item.floor} - ${item.location}</td>
+        <td>${item.dept}</td><td>${item.owner}</td><td>${item.scope}</td><td>${item.priority}</td>
+        <td><span class="badge ${stCls}">${item.status}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="cycleInvStatus('${item.plant}', '${item.id}')">Next Status</button></td>
+      </tr>
+    `;
+  });
+}
+
+function renderAuditTable() {
+  const tbody = document.getElementById('auditTableBody');
+  tbody.innerHTML = '';
+  filterPlant(db.ra3w).forEach(a => {
+    const cls = a.status === 'Closed' ? 'badge-green' : 'badge-amber';
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${a.plant}</span></td>
+        <td>#${a.id}</td><td>${a.date}</td><td>${a.audit_type}</td><td>${a.location}</td>
+        <td>${a.description}</td><td>${a.action}</td><td>${a.who}</td><td>${a.target_date}</td>
+        <td><span class="badge ${cls}">${a.status}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="toggleAudit('${a.plant}', ${a.id})">Toggle</button></td>
+      </tr>
+    `;
+  });
+}
+
+function renderPlantsMaster() {
+  const tbody = document.getElementById('plantsMasterBody');
+  tbody.innerHTML = '';
+  db.plants.forEach(p => {
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${p.plant_code}</span></td>
+        <td><strong>${p.plant_name}</strong></td><td>${p.cluster}</td><td>${p.location}</td><td>${p.ohs_lead}</td>
+        <td><span class="badge badge-green">${p.status}</span></td>
+      </tr>
+    `;
+  });
+}
+
+function renderCharts(selMonth, profRows) {
+  const labels = db.plants.map(p => p.plant_code);
+  const redData = [], amberData = [], greenData = [];
+  db.plants.forEach(p => {
+    const rows = db.risk_profile.filter(r => r.plant === p.plant_code && (!selMonth || r.month === selMonth));
+    let rS = 0, aS = 0, gS = 0;
+    rows.forEach(r => { const c = calcProfileRow(r); rS += c.currR; aS += c.currA; gS += c.currG; });
+    redData.push(rS); amberData.push(aS); greenData.push(gS);
+  });
+
+  if (plantChart) plantChart.destroy();
+  plantChart = new Chart(document.getElementById('plantComparisonChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Red (High)', data: redData, backgroundColor: '#ef4444' },
+        { label: 'Amber (Med)', data: amberData, backgroundColor: '#f59e0b' },
+        { label: 'Green (Low)', data: greenData, backgroundColor: '#10b981' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Risk Profile Comparison Across Plants', color: '#f8fafc' }, legend: { labels: { color: '#cbd5e1' } } },
+      scales: { x: { stacked: true, ticks: { color: '#94a3b8' } }, y: { stacked: true, ticks: { color: '#94a3b8' } } }
+    }
+  });
+
+  const deptMap = {};
+  profRows.forEach(r => {
+    const c = calcProfileRow(r);
+    deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
+  });
+  if (deptChart) deptChart.destroy();
+  deptChart = new Chart(document.getElementById('deptBreakdownChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(deptMap),
+      datasets: [{ data: Object.values(deptMap), backgroundColor: ['#38bdf8', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#ec4899', '#64748b'] }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Active RAs by Department (' + getSelectedPlant() + ')', color: '#f8fafc' }, legend: { position: 'right', labels: { color: '#cbd5e1' } } }
+    }
+  });
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openIntakeModal() { populatePlantDropdowns(); openModal('intakeModal'); }
+function openTransitionModal() { populatePlantDropdowns(); openModal('transModal'); }
+function openAuditModal() { populatePlantDropdowns(); openModal('auditModal'); }
+
+function addNewPlant() {
+  const code = document.getElementById('newPlantCode').value.trim().toUpperCase();
+  const name = document.getElementById('newPlantName').value.trim();
+  const cluster = document.getElementById('newPlantCluster').value.trim() || 'General';
+  const loc = document.getElementById('newPlantLoc').value.trim();
+  const lead = document.getElementById('newPlantLead').value.trim();
+  if (!code || !name) return alert('Plant Code and Name required.');
+  if (db.plants.some(p => p.plant_code === code)) return alert('Plant code exists.');
+
+  db.plants.push({ plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, status: 'Active' });
+  const curMonth = document.getElementById('monthSelect').value;
+  ['Manufacturing', 'Cutting', 'Engineering', 'Warehouse'].forEach(d => {
+    db.risk_profile.push({ plant: code, month: curMonth, dept: d, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 });
+  });
+  saveLocal(); populatePlantDropdowns(); renderAll(); closeModal('plantModal');
+  postToGas({ action: 'addPlant', plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, month: curMonth });
+}
+
+function submitIntake() {
+  const plant = document.getElementById('inPlant').value;
+  const dept = document.getElementById('inDept').value;
+  const floor = document.getElementById('inFloor').value;
+  const location = document.getElementById('inLocation').value || 'General Area';
+  const scope = document.getElementById('inScope').value || 'New Process';
+  const owner = document.getElementById('inOwner').value || 'Dept Lead';
+  const imp = Number(document.getElementById('inImpact').value);
+  const lik = Number(document.getElementById('inLikelihood').value);
+  const mit = document.getElementById('inMitigation').value || 'Standard SOP & PPE';
+  const score = imp * lik;
+  const band = scoreBand(score);
+  const curMonth = document.getElementById('monthSelect').value;
+
+  const newId = `${plant}-RA-${String(db.inventory.filter(x => x.plant === plant).length + 1).padStart(2, '0')}`;
+  const item = { plant, id: newId, floor, location, dept, owner, type: 'Process/Machine', scope, priority: band.label === 'Red' ? 'High' : 'Medium', status: 'Done', year: 2026 };
+  db.inventory.push(item);
+
+  let prof = db.risk_profile.find(r => r.plant === plant && r.month === curMonth && r.dept === dept);
+  if (!prof) {
+    prof = { plant, month: curMonth, dept, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 };
+    db.risk_profile.push(prof);
+  }
+  prof['new_' + band.label.toLowerCase()] += 1;
+
+  let gridItem = null;
+  if (score >= 6) {
+    gridItem = {
+      plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10),
+      dept, category: scope, event: `${scope} (${location}) - Initial Risk ${score}`,
+      riv_i: imp, riv_l: lik, mitigation: mit, who: owner, when: '2026-05-30',
+      miv_i: '', miv_l: '', status: band.label === 'Red' ? 'Escalated - Action Open' : 'In Progress'
+    };
+    db.risk_grid.push(gridItem);
+  }
+
+  saveLocal(); renderAll(); closeModal('intakeModal');
+  postToGas({ action: 'addInventoryAndRisk', item, syncProfile: true, bandColor: band.label, month: curMonth, gridItem });
+}
+
+function submitTransition() {
+  const plant = document.getElementById('trPlant').value;
+  const dept = document.getElementById('trDept').value;
+  const type = document.getElementById('trType').value;
+  const count = Number(document.getElementById('trCount').value || 1);
+  const curMonth = document.getElementById('monthSelect').value;
+
+  let prof = db.risk_profile.find(r => r.plant === plant && r.month === curMonth && r.dept === dept);
+  if (!prof) {
+    prof = { plant, month: curMonth, dept, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 };
+    db.risk_profile.push(prof);
+  }
+  prof[type] = Number(prof[type] || 0) + count;
+  saveLocal(); renderAll(); closeModal('transModal');
+  postToGas({ action: 'logTransition', plant, month: curMonth, dept, transitionType: type, count });
+}
+
+function rolloverMonth() {
+  const plant = getSelectedPlant();
+  if (plant === 'ALL') return alert('Select a specific Plant before rolling over month.');
+  const fromMonth = document.getElementById('monthSelect').value;
+  const [y, m] = fromMonth.split('-').map(Number);
+  const nextDate = new Date(y, m, 1);
+  const toMonth = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+
+  const rows = db.risk_profile.filter(r => r.plant === plant && r.month === fromMonth);
+  if (!rows.length) return alert('No records in ' + fromMonth);
+  rows.forEach(r => {
+    const c = calcProfileRow(r);
+    db.risk_profile.push({
+      plant, month: toMonth, dept: r.dept,
+      prev_red: c.currR, prev_amber: c.currA, prev_green: c.currG,
+      new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0
+    });
+  });
+  document.getElementById('monthSelect').value = toMonth;
+  saveLocal(); renderAll();
+  postToGas({ action: 'rolloverMonth', plant, fromMonth, toMonth });
+}
+
+function submitGrid() {
+  const plant = document.getElementById('grPlant').value;
+  const dept = document.getElementById('grDept').value;
+  const event = document.getElementById('grEvent').value;
+  const riv_i = Number(document.getElementById('grRivI').value);
+  const riv_l = Number(document.getElementById('grRivL').value);
+  const mitigation = document.getElementById('grMit').value;
+  const who = document.getElementById('grWho').value;
+  const when = document.getElementById('grWhen').value;
+  if (!event) return alert('Enter hazard event');
+
+  const g = { plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10), dept, event, riv_i, riv_l, mitigation, who, when, miv_i: '', miv_l: '', status: 'In Progress' };
+  db.risk_grid.push(g);
+  saveLocal(); renderAll(); closeModal('gridModal');
+  postToGas({ action: 'logTransition', plant, month: document.getElementById('monthSelect').value, dept, transitionType: 'new_amber', count: 0, gridItem: g });
+}
+
+function verifyMiv(plant, id) {
+  const g = db.risk_grid.find(x => x.plant === plant && Number(x.id) === Number(id));
+  if (!g) return;
+  g.miv_i = 1; g.miv_l = 2; g.status = 'Controls Verified';
+  saveLocal(); renderAll();
+  postToGas({ action: 'updateGridMIV', plant, id, mitigation: g.mitigation, miv_i: 1, miv_l: 2, status: 'Controls Verified' });
+}
+
+function cycleInvStatus(plant, id) {
+  const item = db.inventory.find(x => x.plant === plant && x.id === id);
+  if (!item) return;
+  const order = ['Not Done', 'TB Review', 'Done'];
+  item.status = order[(order.indexOf(item.status) + 1) % order.length];
+  saveLocal(); renderAll();
+  postToGas({ action: 'updateInventoryStatus', plant, id, status: item.status });
+}
+
+function submitAudit() {
+  const plant = document.getElementById('auPlant').value;
+  const a = {
+    plant, id: db.ra3w.length + 1, month: 'March', date: new Date().toISOString().slice(0,10),
+    audit_type: document.getElementById('auType').value,
+    location: document.getElementById('auLoc').value,
+    observed_by: document.getElementById('auObsBy').value,
+    description: document.getElementById('auDesc').value,
+    action: document.getElementById('auAction').value,
+    who: document.getElementById('auWho').value,
+    target_date: document.getElementById('auWhen').value,
+    status: 'Pending'
+  };
+  db.ra3w.push(a);
+  saveLocal(); renderAll(); closeModal('auditModal');
+  postToGas({ action: 'addAudit', audit: a });
+}
+
+function toggleAudit(plant, id) {
+  const a = db.ra3w.find(x => x.plant === plant && Number(x.id) === Number(id));
+  if (!a) return;
+  a.status = a.status === 'Pending' ? 'Closed' : 'Pending';
+  saveLocal(); renderAll();
+  postToGas({ action: 'toggleAuditStatus', plant, id, status: a.status });
+}
+
+init();
+</script>
+</body>
+</html>
