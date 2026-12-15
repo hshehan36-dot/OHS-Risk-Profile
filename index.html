@@ -492,6 +492,15 @@
 const STORAGE_KEY = 'hs_multiplant_ohs_db_v2';
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec';
 
+const TRANSITION_FIELDS = [
+  'red_to_amber',
+  'red_to_green',
+  'amber_to_green',
+  'green_to_amber',
+  'green_to_red',
+  'amber_to_red'
+];
+
 let db = {
   plants: [
     { plant_code: 'BEC', plant_name: 'Brandix Essentials Central', cluster: 'Cluster A', location: 'Colombo', ohs_lead: 'OHS Lead - BEC', status: 'Active' },
@@ -507,6 +516,32 @@ let db = {
 
 let plantChart = null;
 let deptChart = null;
+let lastLocalMutationAt = 0;
+
+function toNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function createEmptyProfileRow(plant, month, dept) {
+  return {
+    plant: String(plant || '').trim(),
+    month: normalizeMonthStr(month),
+    dept: String(dept || '').trim(),
+    prev_red: 0,
+    prev_amber: 0,
+    prev_green: 0,
+    new_red: 0,
+    new_amber: 0,
+    new_green: 0,
+    red_to_amber: 0,
+    red_to_green: 0,
+    amber_to_green: 0,
+    green_to_amber: 0,
+    green_to_red: 0,
+    amber_to_red: 0
+  };
+}
 
 function normalizeMonthStr(val) {
   if (!val) return '';
@@ -568,7 +603,20 @@ function formatDateClean(val) {
 function init() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
-    try { db = JSON.parse(saved); } catch(e) {}
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        db = {
+          plants: Array.isArray(parsed.plants) && parsed.plants.length ? parsed.plants : db.plants,
+          risk_profile: Array.isArray(parsed.risk_profile) ? parsed.risk_profile : [],
+          risk_grid: Array.isArray(parsed.risk_grid) ? parsed.risk_grid : [],
+          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+          ra3w: Array.isArray(parsed.ra3w) ? parsed.ra3w : []
+        };
+      }
+    } catch (e) {
+      console.error('Local cache parse error:', e);
+    }
   }
   updateSyncUI(true, 'Connecting...');
   syncFromGoogleSheets();
@@ -576,7 +624,11 @@ function init() {
   renderAll();
 }
 
-function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function saveLocal() {
+  lastLocalMutationAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
 function updateSyncUI(online, label) {
   document.getElementById('syncDot').className = online ? 'dot online' : 'dot';
   document.getElementById('syncText').textContent = label;
@@ -588,17 +640,22 @@ function clearMonthFilter() {
 }
 
 async function syncFromGoogleSheets() {
+  const syncStartedAt = Date.now();
   updateSyncUI(true, 'Syncing...');
   try {
     const res = await fetch(DEFAULT_GAS_URL + '?action=getAll&plant=ALL');
     const json = await res.json();
     if (json.status === 'ok') {
-      if (json.plants && json.plants.length) db.plants = json.plants;
-      db.risk_profile = json.risk_profile || [];
-      db.risk_grid = json.risk_grid || [];
-      db.inventory = json.inventory || [];
-      db.ra3w = json.ra3w || [];
-      saveLocal();
+      if (lastLocalMutationAt > syncStartedAt) {
+        updateSyncUI(true, 'Saved Locally');
+        return;
+      }
+      if (Array.isArray(json.plants) && json.plants.length) db.plants = json.plants;
+      db.risk_profile = Array.isArray(json.risk_profile) ? json.risk_profile : [];
+      db.risk_grid = Array.isArray(json.risk_grid) ? json.risk_grid : [];
+      db.inventory = Array.isArray(json.inventory) ? json.inventory : [];
+      db.ra3w = Array.isArray(json.ra3w) ? json.ra3w : [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       populatePlantDropdowns();
       renderAll();
       updateSyncUI(true, 'Live Sync');
@@ -620,7 +677,7 @@ async function postToGas(payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    setTimeout(() => syncFromGoogleSheets(), 1300);
+    setTimeout(() => syncFromGoogleSheets(), 1800);
   } catch (e) {
     console.error(e);
   }
@@ -665,9 +722,25 @@ function filterMonthGeneric(arr, selMonth, dateField) {
 }
 
 function calcProfileRow(r) {
-  const currR = Math.max(0, Number(r.prev_red||0) + Number(r.new_red||0) - Number(r.red_to_amber||0) - Number(r.red_to_green||0) + Number(r.green_to_red||0) + Number(r.amber_to_red||0));
-  const currA = Math.max(0, Number(r.prev_amber||0) + Number(r.new_amber||0) + Number(r.red_to_amber||0) + Number(r.green_to_amber||0) - Number(r.amber_to_green||0) - Number(r.amber_to_red||0));
-  const currG = Math.max(0, Number(r.prev_green||0) + Number(r.new_green||0) + Number(r.red_to_green||0) + Number(r.amber_to_green||0) - Number(r.green_to_amber||0) - Number(r.green_to_red||0));
+  const prevR = toNum(r.prev_red);
+  const prevA = toNum(r.prev_amber);
+  const prevG = toNum(r.prev_green);
+
+  const newR = toNum(r.new_red);
+  const newA = toNum(r.new_amber);
+  const newG = toNum(r.new_green);
+
+  const r2a = toNum(r.red_to_amber);
+  const r2g = toNum(r.red_to_green);
+  const a2g = toNum(r.amber_to_green);
+  const g2a = toNum(r.green_to_amber);
+  const g2r = toNum(r.green_to_red);
+  const a2r = toNum(r.amber_to_red);
+
+  const currR = Math.max(0, prevR + newR - r2a - r2g + g2r + a2r);
+  const currA = Math.max(0, prevA + newA + r2a + g2a - a2g - a2r);
+  const currG = Math.max(0, prevG + newG + r2g + a2g - g2a - g2r);
+
   return { currR, currA, currG, total: currR + currA + currG };
 }
 
@@ -707,7 +780,7 @@ function renderAll() {
     document.getElementById('dashboardSourceNote').textContent = `Showing monthly department risk counts (${selMonth || 'All Months'}).`;
   } else {
     eff.gridRows.forEach(g => {
-      const sc = Number(g.riv_i || 0) * Number(g.riv_l || 0);
+      const sc = toNum(g.riv_i) * toNum(g.riv_l);
       const b = scoreBand(sc);
       if (b.label === 'Red') totR += 1;
       else if (b.label === 'Amber') totA += 1;
@@ -750,8 +823,8 @@ function renderPlantSummary(selMonth) {
     );
     let prevT = 0, newT = 0, rSum = 0, aSum = 0, gSum = 0;
     pRows.forEach(r => {
-      prevT += Number(r.prev_red||0) + Number(r.prev_amber||0) + Number(r.prev_green||0);
-      newT += Number(r.new_red||0) + Number(r.new_amber||0) + Number(r.new_green||0);
+      prevT += toNum(r.prev_red) + toNum(r.prev_amber) + toNum(r.prev_green);
+      newT += toNum(r.new_red) + toNum(r.new_amber) + toNum(r.new_green);
       const c = calcProfileRow(r);
       rSum += c.currR; aSum += c.currA; gSum += c.currG;
     });
@@ -763,7 +836,7 @@ function renderPlantSummary(selMonth) {
         'date'
       );
       gRows.forEach(g => {
-        const b = scoreBand(Number(g.riv_i || 0) * Number(g.riv_l || 0));
+        const b = scoreBand(toNum(g.riv_i) * toNum(g.riv_l));
         if (b.label === 'Red') rSum += 1;
         else if (b.label === 'Amber') aSum += 1;
         else gSum += 1;
@@ -798,10 +871,10 @@ function renderProfileTable(rows) {
         <td><span class="badge badge-plant">${r.plant}</span></td>
         <td>${normalizeMonthStr(r.month)}</td>
         <td><strong>${r.dept}</strong></td>
-        <td class="num">${r.prev_red||0}</td><td class="num">${r.prev_amber||0}</td><td class="num">${r.prev_green||0}</td>
-        <td class="num">${r.new_red||0}</td><td class="num">${r.new_amber||0}</td><td class="num">${r.new_green||0}</td>
-        <td class="num">${r.red_to_amber||0}</td><td class="num">${r.red_to_green||0}</td><td class="num">${r.amber_to_green||0}</td>
-        <td class="num">${r.green_to_amber||0}</td><td class="num">${r.green_to_red||0}</td><td class="num">${r.amber_to_red||0}</td>
+        <td class="num">${toNum(r.prev_red)}</td><td class="num">${toNum(r.prev_amber)}</td><td class="num">${toNum(r.prev_green)}</td>
+        <td class="num">${toNum(r.new_red)}</td><td class="num">${toNum(r.new_amber)}</td><td class="num">${toNum(r.new_green)}</td>
+        <td class="num">${toNum(r.red_to_amber)}</td><td class="num">${toNum(r.red_to_green)}</td><td class="num">${toNum(r.amber_to_green)}</td>
+        <td class="num">${toNum(r.green_to_amber)}</td><td class="num">${toNum(r.green_to_red)}</td><td class="num">${toNum(r.amber_to_red)}</td>
         <td class="num"><span class="badge badge-red">${c.currR}</span></td>
         <td class="num"><span class="badge badge-amber">${c.currA}</span></td>
         <td class="num"><span class="badge badge-green">${c.currG}</span></td>
@@ -816,11 +889,11 @@ function renderGridTable(selMonth) {
   tbody.innerHTML = '';
   const rows = filterMonthGeneric(filterPlant(db.risk_grid), selMonth, 'date');
   rows.forEach(g => {
-    const rivScore = Number(g.riv_i) * Number(g.riv_l);
+    const rivScore = toNum(g.riv_i) * toNum(g.riv_l);
     const rivB = scoreBand(rivScore);
     let mivHtml = '<span style="color:var(--text-muted)">Pending</span>';
     if (g.miv_i && g.miv_l) {
-      const mivScore = Number(g.miv_i) * Number(g.miv_l);
+      const mivScore = toNum(g.miv_i) * toNum(g.miv_l);
       const mivB = scoreBand(mivScore);
       mivHtml = `<span class="badge ${mivB.cls}">${mivScore} (${mivB.label})</span>`;
     }
@@ -905,7 +978,7 @@ function renderCharts(selMonth, deptMap) {
         'date'
       );
       gRows.forEach(g => {
-        const b = scoreBand(Number(g.riv_i || 0) * Number(g.riv_l || 0));
+        const b = scoreBand(toNum(g.riv_i) * toNum(g.riv_l));
         if (b.label === 'Red') rS += 1;
         else if (b.label === 'Amber') aS += 1;
         else gS += 1;
@@ -971,7 +1044,7 @@ function addNewPlant() {
   db.plants.push({ plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, status: 'Active' });
   const curMonth = getSelectedMonth() || '2026-12';
   ['Manufacturing', 'Cutting', 'Engineering', 'Warehouse', 'Administration', 'OHS', 'HR'].forEach(d => {
-    db.risk_profile.push({ plant: code, month: curMonth, dept: d, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 });
+    db.risk_profile.push(createEmptyProfileRow(code, curMonth, d));
   });
   saveLocal(); populatePlantDropdowns(); renderAll(); closeModal('plantModal');
   postToGas({ action: 'addPlant', plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, month: curMonth });
@@ -984,8 +1057,8 @@ function submitIntake() {
   const location = document.getElementById('inLocation').value || 'General Area';
   const scope = document.getElementById('inScope').value || 'New Process';
   const owner = document.getElementById('inOwner').value || 'Dept Lead';
-  const imp = Number(document.getElementById('inImpact').value);
-  const lik = Number(document.getElementById('inLikelihood').value);
+  const imp = toNum(document.getElementById('inImpact').value);
+  const lik = toNum(document.getElementById('inLikelihood').value);
   const mit = document.getElementById('inMitigation').value || 'Standard SOP & PPE';
   const score = imp * lik;
   const band = scoreBand(score);
@@ -995,12 +1068,17 @@ function submitIntake() {
   const item = { plant, id: newId, floor, location, dept, owner, type: 'Process/Machine', scope, priority: band.label === 'Red' ? 'High' : 'Medium', status: 'Done', year: 2026 };
   db.inventory.push(item);
 
-  let prof = db.risk_profile.find(r => r.plant === plant && normalizeMonthStr(r.month) === curMonth && r.dept === dept);
+  let prof = db.risk_profile.find(r =>
+    String(r.plant || '').trim().toUpperCase() === plant.toUpperCase() &&
+    normalizeMonthStr(r.month) === curMonth &&
+    String(r.dept || '').trim().toLowerCase() === dept.toLowerCase()
+  );
   if (!prof) {
-    prof = { plant, month: curMonth, dept, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 };
+    prof = createEmptyProfileRow(plant, curMonth, dept);
     db.risk_profile.push(prof);
   }
-  prof['new_' + band.label.toLowerCase()] = Number(prof['new_' + band.label.toLowerCase()] || 0) + 1;
+  const newField = 'new_' + band.label.toLowerCase();
+  prof[newField] = toNum(prof[newField]) + 1;
 
   let gridItem = null;
   if (score >= 6) {
@@ -1018,45 +1096,38 @@ function submitIntake() {
 }
 
 function submitTransition() {
-  const plant = document.getElementById('trPlant').value;
-  const dept = document.getElementById('trDept').value;
-  const type = document.getElementById('trType').value;
-  const count = Number(document.getElementById('trCount').value || 1);
+  const plant = String(document.getElementById('trPlant').value || '').trim();
+  const dept = String(document.getElementById('trDept').value || '').trim();
+  const type = String(document.getElementById('trType').value || '').trim();
+  const count = Math.max(1, toNum(document.getElementById('trCount').value || 1));
   const curMonth = getSelectedMonth() || '2026-12';
 
-  let prof = db.risk_profile.find(r => r.plant === plant && normalizeMonthStr(r.month) === curMonth && r.dept === dept);
+  if (!TRANSITION_FIELDS.includes(type)) return;
+
+  let prof = db.risk_profile.find(r =>
+    String(r.plant || '').trim().toUpperCase() === plant.toUpperCase() &&
+    normalizeMonthStr(r.month) === curMonth &&
+    String(r.dept || '').trim().toLowerCase() === dept.toLowerCase()
+  );
   if (!prof) {
-    prof = { plant, month: curMonth, dept, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0 };
+    prof = createEmptyProfileRow(plant, curMonth, dept);
     db.risk_profile.push(prof);
   }
 
-  prof[type] = Number(prof[type] || 0) + count;
-  prof.prev_red = Number(prof.prev_red || 0);
-  prof.prev_amber = Number(prof.prev_amber || 0);
-  prof.prev_green = Number(prof.prev_green || 0);
+  prof[type] = toNum(prof[type]) + count;
 
-  function shiftBandLocal(srcPrevKey, srcNewKey, dstPrevKey, qty) {
-    let rem = qty;
-    const fromNew = Math.min(rem, Math.max(0, Number(prof[srcNewKey] || 0)));
-    prof[srcNewKey] = Math.max(0, Number(prof[srcNewKey] || 0) - fromNew);
-    rem -= fromNew;
-    const fromPrev = Math.min(rem, Math.max(0, Number(prof[srcPrevKey] || 0)));
-    prof[srcPrevKey] = Math.max(0, Number(prof[srcPrevKey] || 0) - fromPrev);
-    rem -= fromPrev;
-    const shifted = qty - rem;
-    prof[dstPrevKey] = Math.max(0, Number(prof[dstPrevKey] || 0) + shifted);
-    prof[type] = Math.max(0, Number(prof[type] || 0) - shifted);
-  }
-
-  if (type === 'green_to_amber') shiftBandLocal('prev_green', 'new_green', 'prev_amber', count);
-  else if (type === 'green_to_red') shiftBandLocal('prev_green', 'new_green', 'prev_red', count);
-  else if (type === 'red_to_amber') shiftBandLocal('prev_red', 'new_red', 'prev_amber', count);
-  else if (type === 'red_to_green') shiftBandLocal('prev_red', 'new_red', 'prev_green', count);
-  else if (type === 'amber_to_green') shiftBandLocal('prev_amber', 'new_amber', 'prev_green', count);
-  else if (type === 'amber_to_red') shiftBandLocal('prev_amber', 'new_amber', 'prev_red', count);
-
-  saveLocal(); renderAll(); closeModal('transModal');
-  postToGas({ action: 'logTransition', plant, month: curMonth, dept, transitionType: type, count });
+  saveLocal();
+  renderAll();
+  closeModal('transModal');
+  postToGas({
+    action: 'logTransition',
+    plant,
+    month: curMonth,
+    dept,
+    transitionType: type,
+    count,
+    row: prof
+  });
 }
 
 function rolloverMonth() {
@@ -1072,11 +1143,11 @@ function rolloverMonth() {
   if (!rows.length) return alert('No records in ' + fromMonth);
   rows.forEach(r => {
     const c = calcProfileRow(r);
-    db.risk_profile.push({
-      plant, month: toMonth, dept: r.dept,
-      prev_red: c.currR, prev_amber: c.currA, prev_green: c.currG,
-      new_red:0, new_amber:0, new_green:0, red_to_amber:0, red_to_green:0, amber_to_green:0, green_to_amber:0, green_to_red:0, amber_to_red:0
-    });
+    const nextRow = createEmptyProfileRow(plant, toMonth, r.dept);
+    nextRow.prev_red = c.currR;
+    nextRow.prev_amber = c.currA;
+    nextRow.prev_green = c.currG;
+    db.risk_profile.push(nextRow);
   });
   document.getElementById('monthSelect').value = toMonth;
   saveLocal(); renderAll();
@@ -1087,8 +1158,8 @@ function submitGrid() {
   const plant = document.getElementById('grPlant').value;
   const dept = document.getElementById('grDept').value;
   const event = document.getElementById('grEvent').value;
-  const riv_i = Number(document.getElementById('grRivI').value);
-  const riv_l = Number(document.getElementById('grRivL').value);
+  const riv_i = toNum(document.getElementById('grRivI').value);
+  const riv_l = toNum(document.getElementById('grRivL').value);
   const mitigation = document.getElementById('grMit').value;
   const who = document.getElementById('grWho').value;
   const when = document.getElementById('grWhen').value;
@@ -1097,7 +1168,7 @@ function submitGrid() {
   const g = { plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10), dept, event, riv_i, riv_l, mitigation, who, when, miv_i: '', miv_l: '', status: 'In Progress' };
   db.risk_grid.push(g);
   saveLocal(); renderAll(); closeModal('gridModal');
-  postToGas({ action: 'logTransition', plant, month: getSelectedMonth() || '2026-12', dept, transitionType: 'new_amber', count: 0, gridItem: g });
+  postToGas({ action: 'addGridEntry', plant, month: getSelectedMonth() || '2026-12', dept, gridItem: g });
 }
 
 function verifyMiv(plant, id) {
