@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HS Automation | OHS Risk Profile & Risk Grid System (Annexure-1 V2)</title>
+<title>HS Automation | OHS Risk Profile & Risk Grid System</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -139,7 +139,7 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
     max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
   }
-  .modal.wide { max-width: 1280px; }
+  .modal.wide { max-width: 1320px; }
   .modal h3 { margin-bottom: 14px; font-size: 16px; }
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .form-group { display: flex; flex-direction: column; gap: 5px; }
@@ -165,7 +165,7 @@
   <div class="brand">
     <div class="brand-badge">HS AUTOMATION</div>
     <div>
-      <h1>OHS Risk Profile & Risk Grid System <span style="color:var(--accent);font-size:12px;">(Annexure-1 V2)</span></h1>
+      <h1>OHS Risk Profile &amp; Risk Grid System</h1>
     </div>
   </div>
 
@@ -184,11 +184,11 @@
 </header>
 
 <nav class="tabs">
-  <button class="active" onclick="switchTab('dashboard', this)">Executive & Plant Dashboard</button>
+  <button class="active" onclick="switchTab('dashboard', this)">Executive &amp; Plant Dashboard</button>
   <button onclick="switchTab('profile', this)">Monthly Risk Profile Tracker</button>
-  <button onclick="switchTab('grid', this)">5x5 / 4x4 Risk Grid & Mitigation</button>
-  <button onclick="switchTab('inventory', this)">RA Inventory & Auto Schedule</button>
-  <button onclick="switchTab('audit', this)">3W Audit & Inspections</button>
+  <button onclick="switchTab('grid', this)">Risk Grid &amp; Mitigation</button>
+  <button onclick="switchTab('inventory', this)">RA Inventory &amp; Auto Schedule</button>
+  <button onclick="switchTab('audit', this)">3W Audit &amp; Inspections</button>
   <button onclick="switchTab('plants', this)">Plants / Sites Master</button>
 </nav>
 
@@ -196,7 +196,7 @@
   <div class="info-banner" id="modeBanner">
     <span id="dashboardSourceNote">OHS Risk Overview</span>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-sm btn-primary" onclick="openAnnexureModal()">+ Annexure-1 RA Form</button>
+      <button class="btn btn-sm btn-primary" onclick="openAnnexureModal()">+ New Risk Assessment</button>
       <button class="btn btn-sm btn-outline" onclick="syncFromGoogleSheets()">Refresh</button>
     </div>
   </div>
@@ -253,10 +253,10 @@
   <section id="view-profile" class="view">
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">Monthly Department Risk Movement & Transitions</div>
+        <div class="panel-title">Monthly Department Risk Movement &amp; Transitions</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="openTransitionModal()">Log Risk Transition (R/A/G)</button>
-          <button class="btn btn-outline" onclick="rolloverMonth()">Rollover Month Closing -> Next Opening</button>
+          <button class="btn btn-outline" onclick="rolloverMonth()">Rollover Month Closing -&gt; Next Opening</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -266,8 +266,8 @@
               <th>Plant</th><th>Month</th><th>Department</th>
               <th class="num">Prev R</th><th class="num">Prev A</th><th class="num">Prev G</th>
               <th class="num">New R</th><th class="num">New A</th><th class="num">New G</th>
-              <th class="num">R->A</th><th class="num">R->G</th><th class="num">A->G</th>
-              <th class="num">G->A</th><th class="num">G->R</th><th class="num">A->R</th>
+              <th class="num">R-&gt;A</th><th class="num">R-&gt;G</th><th class="num">A-&gt;G</th>
+              <th class="num">G-&gt;A</th><th class="num">G-&gt;R</th><th class="num">A-&gt;R</th>
               <th class="num">Curr R</th><th class="num">Curr A</th><th class="num">Curr G</th><th class="num">Total</th>
             </tr>
           </thead>
@@ -280,7 +280,7 @@
   <section id="view-grid" class="view">
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">Risk Grid (RIV vs MIV Residual Risk Register)</div>
+        <div class="panel-title">Risk Grid (Initial vs Residual Risk Register)</div>
         <button class="btn btn-primary" onclick="openModal('gridModal')">+ Add Risk Grid Entry</button>
       </div>
       <div class="table-wrap">
@@ -288,7 +288,7 @@
           <thead>
             <tr>
               <th>Plant</th><th>ID</th><th>Date</th><th>Department</th><th>Hazard / Event</th>
-              <th>RIV (IxL)</th><th>Mitigation Controls</th><th>MIV (IxL)</th><th>Status</th><th>Action</th>
+              <th>Initial (L×S)</th><th>Mitigation Controls</th><th>Residual (L×S)</th><th>Status</th><th>Action</th>
             </tr>
           </thead>
           <tbody id="gridTableBody"></tbody>
@@ -300,10 +300,9 @@
   <section id="view-inventory" class="view">
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">Plant RA Inventory, Auto Schedule & Annexure-1 Intake</div>
+        <div class="panel-title">Plant RA Inventory, Auto Schedule &amp; Annexure-1 Intake</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="openAnnexureModal()">+ Annexure-1 RA Form</button>
-          <button class="btn btn-outline" onclick="openIntakeModal()">+ Quick RA (4x4)</button>
+          <button class="btn btn-primary" onclick="openAnnexureModal()">+ New Risk Assessment</button>
           <button class="btn btn-warn" onclick="autoGenerateSchedule()">Auto-Generate Schedule</button>
           <button class="btn btn-success" onclick="saveSchedule()">Save Schedule</button>
           <button class="btn btn-outline" onclick="downloadAnnexureTemplate()">Excel Template</button>
@@ -330,7 +329,7 @@
   <section id="view-audit" class="view">
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">3W Audit & Safety Walkthrough Tracker</div>
+        <div class="panel-title">3W Audit &amp; Safety Walkthrough Tracker</div>
         <button class="btn btn-primary" onclick="openAuditModal()">+ Log 3W Observation</button>
       </div>
       <div class="table-wrap">
@@ -365,17 +364,17 @@
   </section>
 </main>
 
-<!-- Annexure-1 V2 Multi-Row Modal (5x5 Auto Banding) -->
+<!-- Annexure-1 Risk Assessment Modal (5x5 Auto Banding) -->
 <div class="modal-backdrop" id="annexureModal">
   <div class="modal wide">
     <div class="panel-header">
-      <h3>ANNEXURE 1 — Risk Assessment Form (5x5 Auto R/A/G Sync)</h3>
+      <h3>Annexure-1 — Identification &amp; Risk Assessment Sheet (5×5 Auto Sync)</h3>
       <button class="btn btn-outline btn-sm" onclick="closeModal('annexureModal')">Close</button>
     </div>
 
     <div class="form-grid" style="margin-bottom:12px;">
       <div class="form-group"><label>Plant</label><select id="axPlant"></select></div>
-      <div class="form-group"><label>RA ID</label><input type="text" id="axId" placeholder="BEC-RA-10"></div>
+      <div class="form-group"><label>RA ID</label><input type="text" id="axId" placeholder="BEC-RA-01"></div>
       <div class="form-group">
         <label>Department</label>
         <select id="axDept">
@@ -383,15 +382,15 @@
           <option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option>
         </select>
       </div>
-      <div class="form-group"><label>Process / Operation</label><input type="text" id="axProcess" placeholder="Sewing Line 01"></div>
+      <div class="form-group"><label>Process / Operation / Activity</label><input type="text" id="axProcess" placeholder="Ultrasonic Cutter Machine"></div>
       <div class="form-group"><label>Floor / Area</label><input type="text" id="axFloor" placeholder="Ground Floor"></div>
       <div class="form-group"><label>Risk Owner</label><input type="text" id="axOwner" placeholder="Safety Lead"></div>
-      <div class="form-group"><label>Date</label><input type="date" id="axDate"></div>
+      <div class="form-group"><label>Assessment Date</label><input type="date" id="axDate"></div>
       <div class="form-group">
-        <label>Risk_Profile Sync Basis</label>
+        <label>Risk Profile Sync Basis</label>
         <select id="axBasis" onchange="updateAnnexureSummary()">
-          <option value="initial">Initial Risk (5x5)</option>
-          <option value="residual">Residual Risk (5x5)</option>
+          <option value="initial">Initial Risk (5×5)</option>
+          <option value="residual">Residual Risk (5×5)</option>
         </select>
       </div>
     </div>
@@ -402,9 +401,9 @@
       <table>
         <thead>
           <tr>
-            <th>Activity</th><th>Condition (Multi)</th><th>Category</th><th>Hazard (Multi)</th><th>Who Harmed (Multi)</th>
-            <th>Init L</th><th>Init S</th><th>Init Band</th><th>Controls</th>
-            <th>Res L</th><th>Res S</th><th>Res Band</th><th>Target</th><th></th>
+            <th>Activity</th><th>Condition</th><th>Category</th><th>Hazard</th><th>Who Harmed</th>
+            <th>Init L</th><th>Init S</th><th>Init Band</th><th>Controls &amp; Defences</th>
+            <th>Res L</th><th>Res S</th><th>Res Band</th><th>Target Date</th><th></th>
           </tr>
         </thead>
         <tbody id="axRowsBody"></tbody>
@@ -415,13 +414,13 @@
       <button class="btn btn-outline" onclick="addAnnexureRow()">+ Add Hazard Row</button>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-outline" onclick="closeModal('annexureModal')">Cancel</button>
-        <button class="btn btn-success" onclick="submitAnnexureRA()">Save &amp; Sync to Sheets</button>
+        <button class="btn btn-success" onclick="submitAnnexureRA()">Save &amp; Sync</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Existing Modals -->
+<!-- Plant Modal -->
 <div class="modal-backdrop" id="plantModal">
   <div class="modal">
     <h3>Register New Plant / Location</h3>
@@ -439,34 +438,14 @@
   </div>
 </div>
 
-<div class="modal-backdrop" id="intakeModal">
-  <div class="modal">
-    <h3>+ New RA Assessment (4x4 Quick)</h3>
-    <div class="form-grid">
-      <div class="form-group"><label>Target Plant</label><select id="inPlant"></select></div>
-      <div class="form-group"><label>Department</label><select id="inDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
-      <div class="form-group"><label>Floor</label><input type="text" id="inFloor" value="Ground Floor"></div>
-      <div class="form-group"><label>Area / Line Location</label><input type="text" id="inLocation" placeholder="Sewing Line 04"></div>
-      <div class="form-group"><label>Scope / Machine / Activity</label><input type="text" id="inScope" placeholder="Overlock Machine"></div>
-      <div class="form-group"><label>Risk Owner</label><input type="text" id="inOwner" placeholder="Department Head"></div>
-      <div class="form-group"><label>Initial Impact (1-4)</label><select id="inImpact"><option value="1">1 - Minor</option><option value="2">2 - Moderate</option><option value="3" selected>3 - Serious</option><option value="4">4 - Major/Fatal</option></select></div>
-      <div class="form-group"><label>Initial Likelihood (1-4)</label><select id="inLikelihood"><option value="1">1 - Rare</option><option value="2">2 - Possible</option><option value="3" selected>3 - Likely</option><option value="4">4 - Almost Certain</option></select></div>
-      <div class="form-group full"><label>Control / Mitigation Plan</label><input type="text" id="inMitigation" placeholder="Engineering guard, SOP, PPE..."></div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('intakeModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="submitIntake()">Save &amp; Sync</button>
-    </div>
-  </div>
-</div>
-
+<!-- Transition Modal -->
 <div class="modal-backdrop" id="transModal">
   <div class="modal">
     <h3>Log Risk Band Transition</h3>
     <div class="form-grid">
       <div class="form-group"><label>Plant</label><select id="trPlant"></select></div>
       <div class="form-group"><label>Department</label><select id="trDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
-      <div class="form-group"><label>Transition Direction</label><select id="trType"><option value="red_to_amber">Red -> Amber</option><option value="red_to_green">Red -> Green</option><option value="amber_to_green">Amber -> Green</option><option value="green_to_amber">Green -> Amber</option><option value="green_to_red">Green -> Red</option><option value="amber_to_red">Amber -> Red</option></select></div>
+      <div class="form-group"><label>Transition Direction</label><select id="trType"><option value="red_to_amber">Red -&gt; Amber</option><option value="red_to_green">Red -&gt; Green</option><option value="amber_to_green">Amber -&gt; Green</option><option value="green_to_amber">Green -&gt; Amber</option><option value="green_to_red">Green -&gt; Red</option><option value="amber_to_red">Amber -&gt; Red</option></select></div>
       <div class="form-group"><label>Count</label><input type="number" id="trCount" value="1" min="1"></div>
     </div>
     <div class="modal-actions">
@@ -476,6 +455,7 @@
   </div>
 </div>
 
+<!-- Audit Modal -->
 <div class="modal-backdrop" id="auditModal">
   <div class="modal">
     <h3>Log 3W Audit / Safety Walkthrough</h3>
@@ -496,15 +476,16 @@
   </div>
 </div>
 
+<!-- Risk Grid Modal -->
 <div class="modal-backdrop" id="gridModal">
   <div class="modal">
-    <h3>Add 4x4 Risk Grid Entry</h3>
+    <h3>Add Risk Grid Entry</h3>
     <div class="form-grid">
       <div class="form-group"><label>Plant</label><select id="grPlant"></select></div>
       <div class="form-group"><label>Department</label><select id="grDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
       <div class="form-group full"><label>Hazard / Risk Event</label><input type="text" id="grEvent" placeholder="Describe risk scenario"></div>
-      <div class="form-group"><label>RIV Impact (1-4)</label><select id="grRivI"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
-      <div class="form-group"><label>RIV Likelihood (1-4)</label><select id="grRivL"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="form-group"><label>Initial Impact (1-5)</label><select id="grRivI"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+      <div class="form-group"><label>Initial Likelihood (1-5)</label><select id="grRivL"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
       <div class="form-group full"><label>Mitigation Controls</label><input type="text" id="grMit" placeholder="Control measures"></div>
       <div class="form-group"><label>Owner (Who)</label><input type="text" id="grWho" placeholder="OHS / Engineering"></div>
       <div class="form-group"><label>Target Date (When)</label><input type="date" id="grWhen" value="2026-12-31"></div>
@@ -571,12 +552,6 @@ function suggestDateByPriority(priority) {
 function scoreBand5x5(score) {
   if (score >= 15) return { label: 'Red', key: 'red', cls: 'badge-red' };
   if (score >= 8) return { label: 'Amber', key: 'amber', cls: 'badge-amber' };
-  return { label: 'Green', key: 'green', cls: 'badge-green' };
-}
-
-function scoreBand4x4(score) {
-  if (score >= 12) return { label: 'Red', key: 'red', cls: 'badge-red' };
-  if (score >= 6) return { label: 'Amber', key: 'amber', cls: 'badge-amber' };
   return { label: 'Green', key: 'green', cls: 'badge-green' };
 }
 
@@ -707,7 +682,7 @@ function populatePlantDropdowns() {
   });
   mainSel.value = curVal;
 
-  ['inPlant', 'trPlant', 'auPlant', 'grPlant', 'axPlant'].forEach(id => {
+  ['trPlant', 'auPlant', 'grPlant', 'axPlant'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = '';
@@ -760,16 +735,16 @@ function renderAll() {
       totR += c.currR; totA += c.currA; totG += c.currG;
       deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
     });
-    document.getElementById('dashboardSourceNote').textContent = `Showing Risk_Profile monthly counts (${selMonth || 'All Months'}).`;
+    document.getElementById('dashboardSourceNote').textContent = `Risk_Profile monthly counts (${selMonth || 'All Months'})`;
   } else {
     const gridFiltered = filterMonthGeneric(filterPlant(db.risk_grid), selMonth, 'date');
     gridFiltered.forEach(g => {
-      const b = scoreBand4x4(toNum(g.riv_i) * toNum(g.riv_l));
+      const b = scoreBand5x5(toNum(g.riv_i) * toNum(g.riv_l));
       if (b.key === 'red') totR++; else if (b.key === 'amber') totA++; else totG++;
       const d = g.dept || 'General';
       deptMap[d] = (deptMap[d] || 0) + 1;
     });
-    document.getElementById('dashboardSourceNote').textContent = `Showing Risk_Grid summary (${selMonth || 'All Months'}).`;
+    document.getElementById('dashboardSourceNote').textContent = `Risk_Grid summary (${selMonth || 'All Months'})`;
   }
 
   const grand = totR + totA + totG;
@@ -793,8 +768,7 @@ function renderAll() {
 
 function renderPlantSummary(selMonth) {
   const tbody = document.getElementById('plantSummaryBody');
-  tbody.innerHTML = '';
-  db.plants.forEach(p => {
+  tbody.innerHTML = db.plants.map(p => {
     const pRows = filterMonthGeneric(db.risk_profile.filter(r => String(r.plant || '').trim().toUpperCase() === p.plant_code.toUpperCase()), selMonth, 'month');
     let prevT = 0, newT = 0, rSum = 0, aSum = 0, gSum = 0;
     pRows.forEach(r => {
@@ -803,7 +777,7 @@ function renderPlantSummary(selMonth) {
       const c = calcProfileRow(r);
       rSum += c.currR; aSum += c.currA; gSum += c.currG;
     });
-    tbody.innerHTML += `
+    return `
       <tr>
         <td><span class="badge badge-plant">${p.plant_code}</span></td>
         <td><strong>${p.plant_name}</strong></td><td>${p.cluster}</td><td>${p.location}</td>
@@ -815,12 +789,11 @@ function renderPlantSummary(selMonth) {
         <td><button class="btn btn-sm btn-outline" onclick="document.getElementById('plantSelect').value='${p.plant_code}'; onPlantChange();">Open Plant</button></td>
       </tr>
     `;
-  });
+  }).join('');
 }
 
 function renderProfileTable(rows) {
-  const tbody = document.getElementById('profileTableBody');
-  tbody.innerHTML = rows.map(r => {
+  document.getElementById('profileTableBody').innerHTML = rows.map(r => {
     const c = calcProfileRow(r);
     return `<tr>
       <td><span class="badge badge-plant">${r.plant}</span></td><td>${normalizeMonthStr(r.month)}</td><td><strong>${r.dept}</strong></td>
@@ -837,48 +810,47 @@ function renderProfileTable(rows) {
 }
 
 function renderGridTable(selMonth) {
-  const tbody = document.getElementById('gridTableBody');
   const rows = filterMonthGeneric(filterPlant(db.risk_grid), selMonth, 'date');
-  tbody.innerHTML = rows.map(g => {
+  document.getElementById('gridTableBody').innerHTML = rows.map(g => {
     const sc = toNum(g.riv_i) * toNum(g.riv_l);
-    const b = scoreBand4x4(sc);
+    const b = scoreBand5x5(sc);
     let mivHtml = '<span style="color:var(--text-muted)">Pending</span>';
     if (g.miv_i && g.miv_l) {
       const msc = toNum(g.miv_i) * toNum(g.miv_l);
-      const mb = scoreBand4x4(msc);
+      const mb = scoreBand5x5(msc);
       mivHtml = `<span class="badge ${mb.cls}">${msc} (${mb.label})</span>`;
     }
     return `<tr>
       <td><span class="badge badge-plant">${g.plant}</span></td><td>#${g.id}</td><td>${formatDateClean(g.date)}</td><td>${g.dept}</td><td>${g.event}</td>
       <td><span class="badge ${b.cls}">${sc} (${b.label})</span></td><td>${g.mitigation || ''}</td><td>${mivHtml}</td><td>${g.status || ''}</td>
-      <td><button class="btn btn-sm btn-outline" onclick="verifyMiv('${g.plant}', ${g.id})">Verify MIV</button></td>
+      <td><button class="btn btn-sm btn-outline" onclick="verifyMiv('${g.plant}', ${g.id})">Verify</button></td>
     </tr>`;
   }).join('');
 }
 
 function renderInventoryTable() {
-  const tbody = document.getElementById('inventoryTableBody');
   const rows = filterPlant(db.inventory);
-  tbody.innerHTML = rows.map((item, idx) => {
+  document.getElementById('inventoryTableBody').innerHTML = rows.map(item => {
     const stCls = item.status === 'Done' ? 'badge-green' : (item.status === 'TB Review' ? 'badge-amber' : 'badge-red');
+    const safePlant = String(item.plant || '').replace(/'/g, '');
+    const safeId = String(item.id || '').replace(/'/g, '');
     return `<tr>
-      <td><span class="badge badge-plant">${item.plant}</span></td><td><strong>${item.id}</strong></td>
+      <td><span class="badge badge-plant">${safePlant}</span></td><td><strong>${safeId}</strong></td>
       <td>${item.floor || ''} - ${item.location || ''}</td><td>${item.dept || ''}</td><td>${item.owner || ''}</td><td>${item.scope || ''}</td>
       <td>${item.priority || 'Medium'}</td>
       <td><span class="badge ${stCls}">${item.status || 'Planned'}</span></td>
-      <td><input type="date" value="${formatDateClean(item.target_date || '')}" data-idx="${idx}" class="inv-target-input"></td>
+      <td><input type="date" value="${formatDateClean(item.target_date || '')}" data-plant="${safePlant}" data-id="${safeId}" class="inv-target-input"></td>
       <td style="display:flex;gap:4px;">
-        <button class="btn btn-sm btn-primary" onclick="openAnnexureModalForItem('${item.id}')">Fill V2</button>
-        <button class="btn btn-sm btn-outline" onclick="cycleInvStatus('${item.plant}', '${item.id}')">Status</button>
+        <button class="btn btn-sm btn-primary" onclick="openAnnexureModalForItem('${safePlant}','${safeId}')">Assess</button>
+        <button class="btn btn-sm btn-outline" onclick="cycleInvStatus('${safePlant}','${safeId}')">Status</button>
       </td>
     </tr>`;
   }).join('');
 }
 
 function renderAuditTable(selMonth) {
-  const tbody = document.getElementById('auditTableBody');
   const rows = filterMonthGeneric(filterPlant(db.ra3w), selMonth, 'date');
-  tbody.innerHTML = rows.map(a => {
+  document.getElementById('auditTableBody').innerHTML = rows.map(a => {
     const cls = a.status === 'Closed' ? 'badge-green' : 'badge-amber';
     return `<tr>
       <td><span class="badge badge-plant">${a.plant}</span></td><td>#${a.id}</td><td>${formatDateClean(a.date)}</td><td>${a.audit_type}</td><td>${a.location}</td>
@@ -933,13 +905,12 @@ function switchTab(id, btn) {
 }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function openIntakeModal() { populatePlantDropdowns(); openModal('intakeModal'); }
 function openTransitionModal() { populatePlantDropdowns(); openModal('transModal'); }
 function openAuditModal() { populatePlantDropdowns(); openModal('auditModal'); }
 
 function openAnnexureModal(item = null) {
   populatePlantDropdowns();
-  const plant = getSelectedPlant() === 'ALL' ? (item?.plant || 'BEC') : getSelectedPlant();
+  const plant = item?.plant || (getSelectedPlant() === 'ALL' ? 'BEC' : getSelectedPlant());
   document.getElementById('axPlant').value = plant;
   document.getElementById('axId').value = item?.id || `${plant}-RA-${Date.now().toString().slice(-3)}`;
   document.getElementById('axDept').value = item?.dept || 'Manufacturing';
@@ -948,12 +919,13 @@ function openAnnexureModal(item = null) {
   document.getElementById('axOwner').value = item?.owner || '';
   document.getElementById('axDate').value = new Date().toISOString().slice(0, 10);
   document.getElementById('axRowsBody').innerHTML = '';
-  addAnnexureRow({ activity: item?.scope || '', target_date: item?.target_date || suggestDateByPriority(item?.priority) });
+  const targetDate = formatDateClean(item?.target_date) || suggestDateByPriority(item?.priority);
+  addAnnexureRow({ activity: item?.scope || '', target_date: targetDate });
   openModal('annexureModal');
 }
 
-function openAnnexureModalForItem(id) {
-  const item = db.inventory.find(x => String(x.id) === String(id)) || null;
+function openAnnexureModalForItem(plant, id) {
+  const item = db.inventory.find(x => String(x.plant).toUpperCase() === String(plant).toUpperCase() && String(x.id) === String(id)) || null;
   openAnnexureModal(item);
 }
 
@@ -1058,6 +1030,12 @@ async function submitAnnexureRA() {
     }
   });
 
+  const invItem = db.inventory.find(x => String(x.plant).toUpperCase() === plant && String(x.id) === String(ra.id));
+  if (invItem) {
+    invItem.status = 'Done';
+    if (rows[0]?.target_date) invItem.target_date = rows[0].target_date;
+  }
+
   saveLocal(); renderAll(); closeModal('annexureModal');
   await postToGas({ action: 'saveAnnexure1RA', plant, month: monthKey, profileBasis: basis, ra, rows });
 }
@@ -1070,18 +1048,19 @@ function autoGenerateSchedule() {
 async function saveSchedule() {
   const updates = [];
   document.querySelectorAll('.inv-target-input').forEach(inp => {
-    const it = db.inventory[Number(inp.dataset.idx)];
+    const p = inp.dataset.plant, id = inp.dataset.id;
+    const it = db.inventory.find(x => String(x.plant).toUpperCase() === p && String(x.id) === id);
     if (it) { it.target_date = inp.value; updates.push({ plant: it.plant, id: it.id, target_date: inp.value }); }
   });
   saveLocal();
   await postToGas({ action: 'batchSaveSchedule', updates });
-  alert('Schedule saved!');
+  alert('Schedule saved.');
 }
 
 function downloadAnnexureTemplate() {
   const ws = XLSX.utils.json_to_sheet([{
-    ra_id: 'BEC-RA-10', plant: 'BEC', dept: 'Manufacturing', floor: 'Ground Floor',
-    owner: 'Safety Lead', process: 'Sewing Line 01', activity: 'Needle guard check',
+    ra_id: 'BEC-RA-01', plant: 'BEC', dept: 'Manufacturing', floor: 'Ground Floor',
+    owner: 'Safety Lead', process: 'Ultrasonic Cutter Machine', activity: 'Blade guard check',
     condition: 'Routine', category: 'Work Equipment', hazard: 'Moving parts',
     who: 'Employees', init_l: 4, init_s: 4, controls: 'Guard', res_l: 2, res_s: 2, target_date: addDaysIso(14)
   }]);
@@ -1111,7 +1090,7 @@ async function handleExcelUpload(e) {
     await postToGas({ action: 'saveAnnexure1RA', plant: g.ra.plant, month: getSelectedMonth() || new Date().toISOString().slice(0, 7), profileBasis: 'initial', ra: g.ra, rows: g.rows });
   }
   e.target.value = '';
-  alert(`Uploaded ${Object.keys(grouped).length} RA batch(es)!`);
+  alert(`Uploaded ${Object.keys(grouped).length} RA batch(es).`);
 }
 
 function addNewPlant() {
@@ -1127,28 +1106,6 @@ function addNewPlant() {
   ['Manufacturing', 'Cutting', 'Engineering', 'Warehouse', 'Administration', 'OHS', 'HR'].forEach(d => db.risk_profile.push(createEmptyProfileRow(code, curMonth, d)));
   saveLocal(); populatePlantDropdowns(); renderAll(); closeModal('plantModal');
   postToGas({ action: 'addPlant', plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, month: curMonth });
-}
-
-function submitIntake() {
-  const plant = document.getElementById('inPlant').value, dept = document.getElementById('inDept').value;
-  const floor = document.getElementById('inFloor').value, location = document.getElementById('inLocation').value || 'General Area';
-  const scope = document.getElementById('inScope').value || 'New Process', owner = document.getElementById('inOwner').value || 'Dept Lead';
-  const imp = toNum(document.getElementById('inImpact').value), lik = toNum(document.getElementById('inLikelihood').value);
-  const mit = document.getElementById('inMitigation').value || 'Standard SOP & PPE';
-  const band = scoreBand4x4(imp * lik), curMonth = getSelectedMonth() || '2026-12';
-  const newId = `${plant}-RA-${String(db.inventory.filter(x => x.plant === plant).length + 1).padStart(2, '0')}`;
-  const item = { plant, id: newId, floor, location, dept, owner, type: 'Process/Machine', scope, priority: band.key === 'red' ? 'High' : 'Medium', status: 'Done', year: 2026, target_date: suggestDateByPriority(band.key) };
-  db.inventory.push(item);
-  let prof = db.risk_profile.find(r => String(r.plant).toUpperCase() === plant && normalizeMonthStr(r.month) === curMonth && r.dept === dept);
-  if (!prof) { prof = createEmptyProfileRow(plant, curMonth, dept); db.risk_profile.push(prof); }
-  prof['new_' + band.key] = toNum(prof['new_' + band.key]) + 1;
-  let gridItem = null;
-  if (imp * lik >= 6) {
-    gridItem = { plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10), dept, event: `${scope} (${location})`, riv_i: imp, riv_l: lik, mitigation: mit, who: owner, when: item.target_date, miv_i: '', miv_l: '', status: 'In Progress' };
-    db.risk_grid.push(gridItem);
-  }
-  saveLocal(); renderAll(); closeModal('intakeModal');
-  postToGas({ action: 'addInventoryAndRisk', item, syncProfile: true, bandColor: band.label, month: curMonth, gridItem });
 }
 
 function submitTransition() {
