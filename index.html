@@ -1,555 +1,1224 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HS AUTOMATION | OHS Risk Profile & Risk Grid System (Annexure-1 V2)</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #0284c7;
-      --red: #ef4444;
-      --amber: #f59e0b;
-      --green: #22c55e;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-    header {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      padding: 12px 18px; background: #0f172a; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .badge { background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; padding: 5px 10px; border-radius: 6px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    select, input, button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; font-size: 13px;
-    }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary, label.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-    button.success { background: #15803d; border-color: #15803d; color: #fff; }
-    button.warn { background: #b45309; border-color: #b45309; color: #fff; }
-    .tabs {
-      display: flex; gap: 6px; padding: 10px 18px; background: #0f172a;
-      border-bottom: 1px solid var(--border); overflow-x: auto;
-    }
-    .tab { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 8px 14px; border-radius: 8px; white-space: nowrap; }
-    .tab.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
-    main { padding: 18px; max-width: 1440px; margin: 0 auto; }
-    .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .kpi-label { color: var(--muted); font-size: 12px; }
-    .kpi-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-    th { color: var(--muted); background: #0f172a; }
-    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .pill.red { background: rgba(239,68,68,.2); color: #fca5a5; }
-    .pill.amber { background: rgba(245,158,11,.2); color: #fcd34d; }
-    .pill.green { background: rgba(34,197,94,.2); color: #86efac; }
-    .hidden { display: none !important; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2,6,23,.82);
-      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
-    }
-    .modal {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-      width: 100%; max-width: 1200px; max-height: 90vh; overflow: auto; padding: 20px;
-    }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .summary-bar {
-      display: flex; flex-wrap: wrap; gap: 10px; background: #0f172a;
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
-    }
-    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
-    .status-msg { font-size: 12px; color: #86efac; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HS Automation | OHS Risk Profile & Risk Grid System (Annexure-1 V2)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.16);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: var(--accent); color: #0f172a; font-weight: 800;
+    padding: 6px 10px; border-radius: 6px; font-size: 13px; letter-spacing: 0.5px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  select, input, textarea {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 6px; font-size: 13px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  .plant-selector {
+    background: #0f172a; border: 1.5px solid var(--accent); font-weight: 700; color: var(--accent);
+    padding: 7px 14px;
+  }
+
+  .btn {
+    padding: 7px 14px; border-radius: 6px; border: none; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-success { background: #15803d; color: #fff; }
+  .btn-warn { background: #b45309; color: #fff; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+    padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+  .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  nav.tabs {
+    display: flex; gap: 4px; padding: 10px 24px 0; background: #0f172a;
+    border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  nav.tabs button {
+    background: transparent; border: none; color: var(--text-muted);
+    padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,0.06); }
+
+  main { padding: 20px 24px; max-width: 1550px; width: 100%; margin: 0 auto; flex: 1; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 28px; font-weight: 800; margin: 6px 0 4px; }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 20px;
+  }
+  .panel-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .panel-title { font-size: 15px; font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .badge-red { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .badge-amber { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+  .badge-green { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .badge-plant { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; height: 310px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal.wide { max-width: 1280px; }
+  .modal h3 { margin-bottom: 14px; font-size: 16px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .modal-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+  .info-banner {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 10px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .summary-strip {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 12.5px;
+  }
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="badge">HS AUTOMATION</span>
-      <strong>OHS Risk Profile &amp; Risk Grid (Annexure-1 V2)</strong>
-    </div>
-    <div class="controls">
-      <select id="plantSelect"></select>
-      <input type="month" id="monthInput" />
-      <input type="text" id="gasUrlInput" placeholder="Apps Script Web App URL" style="width:250px;" />
-      <button class="primary" id="syncBtn">Sync</button>
-      <span class="status-msg" id="statusMsg">Ready</span>
-    </div>
-  </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="dashboard">Executive Dashboard</button>
-    <button class="tab" data-tab="profile">Monthly Risk Profile</button>
-    <button class="tab" data-tab="grid">5x5 Risk Grid</button>
-    <button class="tab" data-tab="inventory">RA Inventory &amp; Auto Schedule</button>
-    <button class="tab" data-tab="audit">3W Audit</button>
-    <button class="tab" data-tab="plants">Plants Master</button>
-  </nav>
-
-  <main>
-    <section id="tab-dashboard">
-      <div class="grid-kpis" id="kpiCards"></div>
-      <div class="charts-grid">
-        <div class="card"><canvas id="deptChart"></canvas></div>
-        <div class="card"><canvas id="bandChart"></canvas></div>
-      </div>
-    </section>
-
-    <section id="tab-profile" class="hidden">
-      <div class="card">
-        <div class="toolbar">
-          <h3>Monthly Risk Profile Tally</h3>
-          <button class="warn" id="rolloverBtn">Rollover Month</button>
-        </div>
-        <div style="overflow:auto;"><table id="profileTable"></table></div>
-      </div>
-    </section>
-
-    <section id="tab-grid" class="hidden">
-      <div class="card">
-        <h3>Risk Grid (RIV vs MIV)</h3>
-        <div style="overflow:auto;"><table id="gridTable"></table></div>
-      </div>
-    </section>
-
-    <section id="tab-inventory" class="hidden">
-      <div class="card">
-        <div class="toolbar">
-          <h3>Plant RA Inventory, Auto Schedule &amp; Annexure-1 Intake</h3>
-          <div class="controls">
-            <button class="primary" id="openRaModalBtn">+ New Annexure-1 RA</button>
-            <button class="warn" id="autoScheduleBtn">Auto-Generate Schedule</button>
-            <button class="success" id="saveScheduleBtn">Save Schedule</button>
-            <button id="downloadTemplateBtn">Excel Template</button>
-            <label class="primary" style="padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;">
-              Upload Excel
-              <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" class="hidden" />
-            </label>
-          </div>
-        </div>
-        <div style="overflow:auto;"><table id="inventoryTable"></table></div>
-      </div>
-    </section>
-
-    <section id="tab-audit" class="hidden">
-      <div class="card">
-        <h3>3W Audit &amp; Inspections</h3>
-        <div style="overflow:auto;"><table id="auditTable"></table></div>
-      </div>
-    </section>
-
-    <section id="tab-plants" class="hidden">
-      <div class="card">
-        <h3>Plants Master</h3>
-        <div style="overflow:auto;"><table id="plantsTable"></table></div>
-      </div>
-    </section>
-  </main>
-
-  <div id="raModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="toolbar">
-        <h3>ANNEXURE 1 — Risk Assessment Form (5x5 Auto Banding)</h3>
-        <button id="closeRaModalBtn">Close</button>
-      </div>
-      <div class="form-grid">
-        <input id="raIdInput" placeholder="RA ID (e.g. BEC-RA-03)" />
-        <select id="raDeptInput">
-          <option>Manufacturing</option><option>Cutting</option><option>Engineering</option>
-          <option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option>
-        </select>
-        <input id="raProcessInput" placeholder="Process / Operation / Activity" />
-        <input id="raFloorInput" placeholder="Floor / Area" />
-        <input id="raOwnerInput" placeholder="Risk Owner" />
-        <input id="raDateInput" type="date" />
-        <select id="raBasisInput">
-          <option value="initial">Sync Basis: Initial Risk</option>
-          <option value="residual">Sync Basis: Residual Risk</option>
-        </select>
-      </div>
-      <div class="summary-bar" id="raSummaryBar"></div>
-      <div style="overflow:auto;margin-bottom:12px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Activity</th><th>Condition</th><th>Category</th><th>Hazard</th><th>Who</th>
-              <th>Init L</th><th>Init S</th><th>Init Band</th><th>Controls</th>
-              <th>Res L</th><th>Res S</th><th>Res Band</th><th>Target</th><th></th>
-            </tr>
-          </thead>
-          <tbody id="raRowsBody"></tbody>
-        </table>
-      </div>
-      <div class="toolbar">
-        <button id="addRaRowBtn">+ Add Hazard Row</button>
-        <button class="success" id="submitRaBtn">Save &amp; Sync to Sheets</button>
-      </div>
+<header>
+  <div class="brand">
+    <div class="brand-badge">HS AUTOMATION</div>
+    <div>
+      <h1>OHS Risk Profile & Risk Grid System <span style="color:var(--accent);font-size:12px;">(Annexure-1 V2)</span></h1>
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'hs_ohs_state_v2';
-    const GAS_URL_KEY = 'hs_ohs_gas_url_v2';
-    const ANNEXURE_CATEGORIES = [
-      'Electricity','Ergonomics','Fire and Explosion','Gravity','Hazardous Materials',
-      'Psychological Factors','Radiation','Temperature','Transport','Work Environment',
-      'Work Equipment','Unsafe Act','Unsafe Condition','Other'
-    ];
+  <div class="controls-bar">
+    <select id="plantSelect" class="plant-selector" onchange="onPlantChange()">
+      <option value="ALL">ALL PLANTS (Corporate Roll-up)</option>
+    </select>
+    <input type="month" id="monthSelect" value="2026-12" onchange="renderAll()">
+    <button class="btn btn-outline btn-sm" onclick="clearMonthFilter()" title="Show all months">All Months</button>
+    <div class="sync-pill" id="syncStatus">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Connecting...</span>
+    </div>
+    <button class="btn btn-primary" onclick="syncFromGoogleSheets()">Sync</button>
+  </div>
+</header>
 
-    let state = {
-      plants: [
-        { plant_code: 'BEC', plant_name: 'Brandix Essentials Central', cluster: 'Cluster A', location: 'Colombo', status: 'Active' },
-        { plant_code: 'BEL', plant_name: 'Brandix Essentials Logistics', cluster: 'Cluster A', location: 'Avissawella', status: 'Active' },
-        { plant_code: 'BLI', plant_name: 'Brandix Lingerie Site 3', cluster: 'Cluster B', location: 'Koggala', status: 'Active' },
-        { plant_code: 'BAW', plant_name: 'Brandix Apparel Welisara', cluster: 'Cluster B', location: 'Welisara', status: 'Active' }
-      ],
-      risk_profile: [], risk_grid: [], inventory: [], ra3w: [], ra_forms: []
-    };
-    let deptChart = null, bandChart = null;
+<nav class="tabs">
+  <button class="active" onclick="switchTab('dashboard', this)">Executive & Plant Dashboard</button>
+  <button onclick="switchTab('profile', this)">Monthly Risk Profile Tracker</button>
+  <button onclick="switchTab('grid', this)">5x5 / 4x4 Risk Grid & Mitigation</button>
+  <button onclick="switchTab('inventory', this)">RA Inventory & Auto Schedule</button>
+  <button onclick="switchTab('audit', this)">3W Audit & Inspections</button>
+  <button onclick="switchTab('plants', this)">Plants / Sites Master</button>
+</nav>
 
-    const setStatus = (msg) => { document.getElementById('statusMsg').textContent = msg; };
-    const scoreToBand5x5 = (s) => Number(s || 0) >= 15 ? 'red' : (Number(s || 0) >= 8 ? 'amber' : 'green');
-    const addDaysIso = (d) => { const dt = new Date(); dt.setDate(dt.getDate() + Number(d || 14)); return dt.toISOString().slice(0,10); };
-    const suggestDateByPriority = (p) => {
-      const s = String(p || 'Medium').toLowerCase();
-      if (s.includes('high') || s.includes('red')) return addDaysIso(7);
-      if (s.includes('low') || s.includes('green')) return addDaysIso(45);
-      return addDaysIso(21);
-    };
+<main>
+  <div class="info-banner" id="modeBanner">
+    <span id="dashboardSourceNote">OHS Risk Overview</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-primary" onclick="openAnnexureModal()">+ Annexure-1 RA Form</button>
+      <button class="btn btn-sm btn-outline" onclick="syncFromGoogleSheets()">Refresh</button>
+    </div>
+  </div>
 
-    function loadLocal() {
-      try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = Object.assign(state, JSON.parse(r)); } catch (_) {}
-      const u = localStorage.getItem(GAS_URL_KEY);
-      if (u) document.getElementById('gasUrlInput').value = u;
-    }
-    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
-    function getGasUrl() {
-      const u = document.getElementById('gasUrlInput').value.trim();
-      if (u) localStorage.setItem(GAS_URL_KEY, u);
-      return u;
-    }
-    const currentPlant = () => document.getElementById('plantSelect').value || 'ALL';
-    const currentMonth = () => document.getElementById('monthInput').value || new Date().toISOString().slice(0,7);
+  <section id="view-dashboard" class="view active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Active Risk Assessments</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiScopeLabel">Across All Plants</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">High Risk (Red Band)</div>
+        <div class="kpi-value" id="kpiRed" style="color:var(--red)">0</div>
+        <div class="kpi-sub" id="kpiRedPct">0% of total risk profile</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Medium Risk (Amber Band)</div>
+        <div class="kpi-value" id="kpiAmber" style="color:var(--amber)">0</div>
+        <div class="kpi-sub" id="kpiAmberPct">0% of total risk profile</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Low Risk (Green Band)</div>
+        <div class="kpi-value" id="kpiGreen" style="color:var(--green)">0</div>
+        <div class="kpi-sub" id="kpiGreenPct">0% of total risk profile</div>
+      </div>
+    </div>
 
-    async function postToGas(payload) {
-      const url = getGasUrl();
-      if (!url) return null;
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-      return res.json();
-    }
+    <div class="charts-row">
+      <div class="chart-box"><canvas id="plantComparisonChart"></canvas></div>
+      <div class="chart-box"><canvas id="deptBreakdownChart"></canvas></div>
+    </div>
 
-    async function syncFromGas() {
-      const url = getGasUrl();
-      if (!url) { renderAll(); setStatus('Local mode'); return; }
-      setStatus('Syncing...');
-      try {
-        const res = await fetch(`${url}?action=getAll&plant=${encodeURIComponent(currentPlant())}`);
-        const data = await res.json();
-        if (data && data.status === 'ok') {
-          state.plants = (data.plants && data.plants.length) ? data.plants : state.plants;
-          state.risk_profile = data.risk_profile || [];
-          state.risk_grid = data.risk_grid || [];
-          state.inventory = data.inventory || [];
-          state.ra3w = data.ra3w || [];
-          state.ra_forms = data.ra_forms || [];
-          saveLocal();
-          setStatus('Synced');
-        } else {
-          setStatus('Sync error');
-        }
-      } catch (e) {
-        setStatus('Offline / CORS');
-      }
-      renderAll();
-    }
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Plant-by-Plant Risk Summary</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant Code</th><th>Plant Name</th><th>Cluster</th><th>Location</th>
+              <th class="num">Prev Total</th><th class="num">New RAs</th>
+              <th class="num">Red (High)</th><th class="num">Amber (Med)</th><th class="num">Green (Low)</th>
+              <th class="num">Current Total</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="plantSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    function renderPlantSelect() {
-      const sel = document.getElementById('plantSelect');
-      const prev = sel.value || 'ALL';
-      sel.innerHTML = ['<option value="ALL">ALL PLANTS</option>'].concat(
-        state.plants.map(p => `<option value="${p.plant_code}">${p.plant_code} - ${p.plant_name || ''}</option>`)
-      ).join('');
-      sel.value = prev;
-    }
+  <section id="view-profile" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Monthly Department Risk Movement & Transitions</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openTransitionModal()">Log Risk Transition (R/A/G)</button>
+          <button class="btn btn-outline" onclick="rolloverMonth()">Rollover Month Closing -> Next Opening</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th><th>Month</th><th>Department</th>
+              <th class="num">Prev R</th><th class="num">Prev A</th><th class="num">Prev G</th>
+              <th class="num">New R</th><th class="num">New A</th><th class="num">New G</th>
+              <th class="num">R->A</th><th class="num">R->G</th><th class="num">A->G</th>
+              <th class="num">G->A</th><th class="num">G->R</th><th class="num">A->R</th>
+              <th class="num">Curr R</th><th class="num">Curr A</th><th class="num">Curr G</th><th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="profileTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    function filteredProfile() {
-      const p = currentPlant(), m = currentMonth();
-      return state.risk_profile.filter(r => (p === 'ALL' || String(r.plant || '').toUpperCase() === p) && (!m || !r.month || String(r.month).startsWith(m)));
-    }
+  <section id="view-grid" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Risk Grid (RIV vs MIV Residual Risk Register)</div>
+        <button class="btn btn-primary" onclick="openModal('gridModal')">+ Add Risk Grid Entry</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th><th>ID</th><th>Date</th><th>Department</th><th>Hazard / Event</th>
+              <th>RIV (IxL)</th><th>Mitigation Controls</th><th>MIV (IxL)</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="gridTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    function renderDashboard() {
-      const rows = filteredProfile();
-      let red = 0, amber = 0, green = 0, newR = 0, newA = 0, newG = 0;
-      const byDept = {};
-      rows.forEach(r => {
-        const cR = Math.max(0, Number(r.prev_red || 0) + Number(r.new_red || 0));
-        const cA = Math.max(0, Number(r.prev_amber || 0) + Number(r.new_amber || 0));
-        const cG = Math.max(0, Number(r.prev_green || 0) + Number(r.new_green || 0));
-        red += cR; amber += cA; green += cG;
-        newR += Number(r.new_red || 0); newA += Number(r.new_amber || 0); newG += Number(r.new_green || 0);
-        const d = r.dept || 'General';
-        if (!byDept[d]) byDept[d] = { red: 0, amber: 0, green: 0 };
-        byDept[d].red += cR; byDept[d].amber += cA; byDept[d].green += cG;
-      });
-      document.getElementById('kpiCards').innerHTML = `
-        <div class="card"><div class="kpi-label">Current Red</div><div class="kpi-val" style="color:var(--red)">${red}</div></div>
-        <div class="card"><div class="kpi-label">Current Amber</div><div class="kpi-val" style="color:var(--amber)">${amber}</div></div>
-        <div class="card"><div class="kpi-label">Current Green</div><div class="kpi-val" style="color:var(--green)">${green}</div></div>
-        <div class="card"><div class="kpi-label">New (R/A/G)</div><div class="kpi-val">${newR}/${newA}/${newG}</div></div>
-        <div class="card"><div class="kpi-label">Inventory</div><div class="kpi-val">${state.inventory.length}</div></div>
-      `;
-      const labels = Object.keys(byDept);
-      if (deptChart) deptChart.destroy();
-      deptChart = new Chart(document.getElementById('deptChart'), {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Red', data: labels.map(d => byDept[d].red), backgroundColor: '#ef4444' },
-            { label: 'Amber', data: labels.map(d => byDept[d].amber), backgroundColor: '#f59e0b' },
-            { label: 'Green', data: labels.map(d => byDept[d].green), backgroundColor: '#22c55e' }
-          ]
-        },
-        options: { responsive: true, plugins: { title: { display: true, text: 'Risk by Department', color: '#f8fafc' } } }
-      });
-      if (bandChart) bandChart.destroy();
-      bandChart = new Chart(document.getElementById('bandChart'), {
-        type: 'doughnut',
-        data: { labels: ['Red','Amber','Green'], datasets: [{ data: [red,amber,green], backgroundColor: ['#ef4444','#f59e0b','#22c55e'] }] },
-        options: { responsive: true, plugins: { title: { display: true, text: 'Overall R/A/G', color: '#f8fafc' } } }
-      });
-    }
+  <section id="view-inventory" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Plant RA Inventory, Auto Schedule & Annexure-1 Intake</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openAnnexureModal()">+ Annexure-1 RA Form</button>
+          <button class="btn btn-outline" onclick="openIntakeModal()">+ Quick RA (4x4)</button>
+          <button class="btn btn-warn" onclick="autoGenerateSchedule()">Auto-Generate Schedule</button>
+          <button class="btn btn-success" onclick="saveSchedule()">Save Schedule</button>
+          <button class="btn btn-outline" onclick="downloadAnnexureTemplate()">Excel Template</button>
+          <label class="btn btn-primary" style="cursor:pointer;">
+            Upload Excel (.xlsx/.csv)
+            <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelUpload(event)">
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th><th>RA ID</th><th>Floor / Location</th><th>Department</th>
+              <th>Owner</th><th>Scope / Machine</th><th>Priority</th><th>Status</th><th>Target Date</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    function renderInventory() {
-      const p = currentPlant();
-      const rows = state.inventory.filter(r => p === 'ALL' || String(r.plant || '').toUpperCase() === p);
-      document.getElementById('inventoryTable').innerHTML = `
-        <thead><tr><th>Plant</th><th>ID</th><th>Floor</th><th>Dept</th><th>Owner</th><th>Scope</th><th>Priority</th><th>Status</th><th>Target Date</th><th>Action</th></tr></thead>
-        <tbody>${rows.map((r, i) => `
+  <section id="view-audit" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">3W Audit & Safety Walkthrough Tracker</div>
+        <button class="btn btn-primary" onclick="openAuditModal()">+ Log 3W Observation</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plant</th><th>ID</th><th>Date</th><th>Audit Type</th><th>Location</th>
+              <th>Observation</th><th>Corrective Action</th><th>Responsible</th><th>Target Date</th><th>Status</th><th>Toggle</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-plants" class="view">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Registered Plants / Factories</div>
+        <button class="btn btn-primary" onclick="openModal('plantModal')">+ Register New Plant</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Plant Code</th><th>Plant / Facility Name</th><th>Cluster / SBU</th><th>City / District</th><th>OHS Lead</th><th>Status</th></tr>
+          </thead>
+          <tbody id="plantsMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Annexure-1 V2 Multi-Row Modal (5x5 Auto Banding) -->
+<div class="modal-backdrop" id="annexureModal">
+  <div class="modal wide">
+    <div class="panel-header">
+      <h3>ANNEXURE 1 — Risk Assessment Form (5x5 Auto R/A/G Sync)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('annexureModal')">Close</button>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Plant</label><select id="axPlant"></select></div>
+      <div class="form-group"><label>RA ID</label><input type="text" id="axId" placeholder="BEC-RA-10"></div>
+      <div class="form-group">
+        <label>Department</label>
+        <select id="axDept">
+          <option>Manufacturing</option><option>Cutting</option><option>Engineering</option>
+          <option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Process / Operation</label><input type="text" id="axProcess" placeholder="Sewing Line 01"></div>
+      <div class="form-group"><label>Floor / Area</label><input type="text" id="axFloor" placeholder="Ground Floor"></div>
+      <div class="form-group"><label>Risk Owner</label><input type="text" id="axOwner" placeholder="Safety Lead"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="axDate"></div>
+      <div class="form-group">
+        <label>Risk_Profile Sync Basis</label>
+        <select id="axBasis" onchange="updateAnnexureSummary()">
+          <option value="initial">Initial Risk (5x5)</option>
+          <option value="residual">Residual Risk (5x5)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="summary-strip" id="axSummaryStrip"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td>${r.plant || ''}</td><td><strong>${r.id || ''}</strong></td><td>${r.floor || ''}</td><td>${r.dept || ''}</td>
-            <td>${r.owner || ''}</td><td>${r.scope || ''}</td>
-            <td><span class="pill ${String(r.priority||'').toLowerCase()==='high'?'red':(String(r.priority||'').toLowerCase()==='low'?'green':'amber')}">${r.priority||'Medium'}</span></td>
-            <td>${r.status || 'Planned'}</td>
-            <td><input type="date" value="${r.target_date || ''}" data-idx="${i}" class="inv-date" /></td>
-            <td><button class="primary" onclick="openRaModalForItem('${r.id || ''}')">Open Form</button></td>
-          </tr>`).join('')}</tbody>
-      `;
-    }
+            <th>Activity</th><th>Condition (Multi)</th><th>Category</th><th>Hazard (Multi)</th><th>Who Harmed (Multi)</th>
+            <th>Init L</th><th>Init S</th><th>Init Band</th><th>Controls</th>
+            <th>Res L</th><th>Res S</th><th>Res Band</th><th>Target</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="axRowsBody"></tbody>
+      </table>
+    </div>
 
-    function renderTables() {
-      const p = currentPlant();
-      document.getElementById('profileTable').innerHTML = `
-        <thead><tr><th>Plant</th><th>Month</th><th>Dept</th><th>Prev R/A/G</th><th>New R/A/G</th><th>Curr R/A/G</th></tr></thead>
-        <tbody>${filteredProfile().map(r => {
-          const cR = Math.max(0, Number(r.prev_red||0)+Number(r.new_red||0));
-          const cA = Math.max(0, Number(r.prev_amber||0)+Number(r.new_amber||0));
-          const cG = Math.max(0, Number(r.prev_green||0)+Number(r.new_green||0));
-          return `<tr><td>${r.plant}</td><td>${r.month}</td><td>${r.dept}</td><td>${r.prev_red||0}/${r.prev_amber||0}/${r.prev_green||0}</td><td>${r.new_red||0}/${r.new_amber||0}/${r.new_green||0}</td><td><strong>${cR}/${cA}/${cG}</strong></td></tr>`;
-        }).join('')}</tbody>
-      `;
-      const gRows = state.risk_grid.filter(r => p === 'ALL' || String(r.plant||'').toUpperCase() === p);
-      document.getElementById('gridTable').innerHTML = `
-        <thead><tr><th>Plant</th><th>Date</th><th>Dept</th><th>Category</th><th>Event</th><th>RIV</th><th>MIV</th><th>Status</th></tr></thead>
-        <tbody>${gRows.map(r => `<tr><td>${r.plant}</td><td>${r.date||''}</td><td>${r.dept||''}</td><td>${r.category||''}</td><td>${r.event||''}</td><td>${r.riv_l||''}×${r.riv_i||''}</td><td>${r.miv_l||''}×${r.miv_i||''}</td><td>${r.status||''}</td></tr>`).join('')}</tbody>
-      `;
-      const aRows = state.ra3w.filter(r => p === 'ALL' || String(r.plant||'').toUpperCase() === p);
-      document.getElementById('auditTable').innerHTML = `
-        <thead><tr><th>Plant</th><th>ID</th><th>Date</th><th>Type</th><th>Location</th><th>Owner</th><th>Status</th></tr></thead>
-        <tbody>${aRows.map(r => `<tr><td>${r.plant}</td><td>${r.id}</td><td>${r.date||''}</td><td>${r.audit_type||''}</td><td>${r.location||''}</td><td>${r.who||''}</td><td>${r.status||''}</td></tr>`).join('')}</tbody>
-      `;
-      document.getElementById('plantsTable').innerHTML = `
-        <thead><tr><th>Code</th><th>Name</th><th>Cluster</th><th>Location</th><th>Status</th></tr></thead>
-        <tbody>${state.plants.map(pl => `<tr><td>${pl.plant_code}</td><td>${pl.plant_name||''}</td><td>${pl.cluster||''}</td><td>${pl.location||''}</td><td>${pl.status||''}</td></tr>`).join('')}</tbody>
-      `;
-    }
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="addAnnexureRow()">+ Add Hazard Row</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closeModal('annexureModal')">Cancel</button>
+        <button class="btn btn-success" onclick="submitAnnexureRA()">Save &amp; Sync to Sheets</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-    function renderAll() { renderPlantSelect(); renderDashboard(); renderInventory(); renderTables(); }
+<!-- Existing Modals -->
+<div class="modal-backdrop" id="plantModal">
+  <div class="modal">
+    <h3>Register New Plant / Location</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant Code</label><input type="text" id="newPlantCode" placeholder="BKG" maxlength="8"></div>
+      <div class="form-group"><label>Plant Full Name</label><input type="text" id="newPlantName" placeholder="Brandix Koggala"></div>
+      <div class="form-group"><label>Cluster / SBU</label><input type="text" id="newPlantCluster" placeholder="Cluster B"></div>
+      <div class="form-group"><label>Location / District</label><input type="text" id="newPlantLoc" placeholder="Koggala"></div>
+      <div class="form-group full"><label>OHS Lead</label><input type="text" id="newPlantLead" placeholder="Name / Email"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('plantModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewPlant()">Register Plant</button>
+    </div>
+  </div>
+</div>
 
-    function addRaRow(prefill = {}) {
-      const tr = document.createElement('tr');
-      const cats = ANNEXURE_CATEGORIES.map(c => `<option ${prefill.category===c?'selected':''}>${c}</option>`).join('');
-      const scales = [1,2,3,4,5].map(n => `<option value="${n}">${n}</option>`).join('');
-      tr.innerHTML = `
-        <td><input class="r-act" value="${prefill.activity||''}" style="width:115px;" /></td>
-        <td><input class="r-cond" value="${prefill.condition||'Routine'}" style="width:85px;" /></td>
-        <td><select class="r-cat">${cats}</select></td>
-        <td><input class="r-haz" value="${prefill.hazard||''}" style="width:115px;" /></td>
-        <td><input class="r-who" value="${prefill.who||'Employees'}" style="width:95px;" /></td>
-        <td><select class="r-il">${scales}</select></td>
-        <td><select class="r-is">${scales}</select></td>
-        <td><span class="pill r-iband">GREEN</span></td>
-        <td><input class="r-ctrl" value="${prefill.controls||''}" style="width:115px;" /></td>
-        <td><select class="r-rl">${scales}</select></td>
-        <td><select class="r-rs">${scales}</select></td>
-        <td><span class="pill r-rband">GREEN</span></td>
-        <td><input type="date" class="r-target" value="${prefill.target_date||addDaysIso(14)}" /></td>
-        <td><button onclick="this.closest('tr').remove(); updateRaSummary();">×</button></td>
-      `;
-      if (prefill.init_l) tr.querySelector('.r-il').value = prefill.init_l;
-      if (prefill.init_s) tr.querySelector('.r-is').value = prefill.init_s;
-      if (prefill.res_l) tr.querySelector('.r-rl').value = prefill.res_l;
-      if (prefill.res_s) tr.querySelector('.r-rs').value = prefill.res_s;
-      tr.querySelectorAll('select').forEach(s => s.addEventListener('change', updateRaSummary));
-      document.getElementById('raRowsBody').appendChild(tr);
-      updateRaSummary();
-    }
+<div class="modal-backdrop" id="intakeModal">
+  <div class="modal">
+    <h3>+ New RA Assessment (4x4 Quick)</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Target Plant</label><select id="inPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="inDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group"><label>Floor</label><input type="text" id="inFloor" value="Ground Floor"></div>
+      <div class="form-group"><label>Area / Line Location</label><input type="text" id="inLocation" placeholder="Sewing Line 04"></div>
+      <div class="form-group"><label>Scope / Machine / Activity</label><input type="text" id="inScope" placeholder="Overlock Machine"></div>
+      <div class="form-group"><label>Risk Owner</label><input type="text" id="inOwner" placeholder="Department Head"></div>
+      <div class="form-group"><label>Initial Impact (1-4)</label><select id="inImpact"><option value="1">1 - Minor</option><option value="2">2 - Moderate</option><option value="3" selected>3 - Serious</option><option value="4">4 - Major/Fatal</option></select></div>
+      <div class="form-group"><label>Initial Likelihood (1-4)</label><select id="inLikelihood"><option value="1">1 - Rare</option><option value="2">2 - Possible</option><option value="3" selected>3 - Likely</option><option value="4">4 - Almost Certain</option></select></div>
+      <div class="form-group full"><label>Control / Mitigation Plan</label><input type="text" id="inMitigation" placeholder="Engineering guard, SOP, PPE..."></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('intakeModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitIntake()">Save &amp; Sync</button>
+    </div>
+  </div>
+</div>
 
-    function collectRaRows() {
-      return Array.from(document.querySelectorAll('#raRowsBody tr')).map(tr => {
-        const init_l = Number(tr.querySelector('.r-il').value||1), init_s = Number(tr.querySelector('.r-is').value||1);
-        const res_l = Number(tr.querySelector('.r-rl').value||1), res_s = Number(tr.querySelector('.r-rs').value||1);
-        return {
-          activity: tr.querySelector('.r-act').value.trim(), condition: tr.querySelector('.r-cond').value.trim(),
-          category: tr.querySelector('.r-cat').value, hazard: tr.querySelector('.r-haz').value.trim(),
-          who: tr.querySelector('.r-who').value.trim(), init_l, init_s, init_band: scoreToBand5x5(init_l*init_s),
-          controls: tr.querySelector('.r-ctrl').value.trim(), res_l, res_s, res_band: scoreToBand5x5(res_l*res_s),
-          target_date: tr.querySelector('.r-target').value
-        };
-      });
-    }
+<div class="modal-backdrop" id="transModal">
+  <div class="modal">
+    <h3>Log Risk Band Transition</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="trPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="trDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group"><label>Transition Direction</label><select id="trType"><option value="red_to_amber">Red -> Amber</option><option value="red_to_green">Red -> Green</option><option value="amber_to_green">Amber -> Green</option><option value="green_to_amber">Green -> Amber</option><option value="green_to_red">Green -> Red</option><option value="amber_to_red">Amber -> Red</option></select></div>
+      <div class="form-group"><label>Count</label><input type="number" id="trCount" value="1" min="1"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('transModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitTransition()">Record Transition</button>
+    </div>
+  </div>
+</div>
 
-    function updateRaSummary() {
-      const basis = document.getElementById('raBasisInput').value;
-      const rows = collectRaRows();
-      let r = 0, a = 0, g = 0;
-      document.querySelectorAll('#raRowsBody tr').forEach((tr, i) => {
-        const row = rows[i]; if (!row) return;
-        tr.querySelector('.r-iband').textContent = row.init_band.toUpperCase();
-        tr.querySelector('.r-iband').className = `pill r-iband ${row.init_band}`;
-        tr.querySelector('.r-rband').textContent = row.res_band.toUpperCase();
-        tr.querySelector('.r-rband').className = `pill r-rband ${row.res_band}`;
-        const b = basis === 'residual' ? row.res_band : row.init_band;
-        if (b === 'red') r++; else if (b === 'amber') a++; else g++;
-      });
-      document.getElementById('raSummaryBar').innerHTML = `<span class="pill red">RED: ${r}</span><span class="pill amber">AMBER: ${a}</span><span class="pill green">GREEN: ${g}</span><span>Rows: <strong>${rows.length}</strong></span>`;
-    }
+<div class="modal-backdrop" id="auditModal">
+  <div class="modal">
+    <h3>Log 3W Audit / Safety Walkthrough</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="auPlant"></select></div>
+      <div class="form-group"><label>Audit Type</label><input type="text" id="auType" value="OHS Walkthrough"></div>
+      <div class="form-group"><label>Location</label><input type="text" id="auLoc" placeholder="Boiler Room"></div>
+      <div class="form-group"><label>Observed By</label><input type="text" id="auObsBy" placeholder="OHS Officer"></div>
+      <div class="form-group full"><label>Observation Description</label><input type="text" id="auDesc" placeholder="Unsafe act/condition"></div>
+      <div class="form-group full"><label>Corrective Action</label><input type="text" id="auAction" placeholder="Required action"></div>
+      <div class="form-group"><label>Responsible (Who)</label><input type="text" id="auWho" placeholder="Engineering"></div>
+      <div class="form-group"><label>Target Date (When)</label><input type="date" id="auWhen" value="2026-12-31"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('auditModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAudit()">Save Audit Item</button>
+    </div>
+  </div>
+</div>
 
-    function openRaModalForItem(id = '') {
-      const item = state.inventory.find(x => String(x.id) === String(id)) || {};
-      const plant = currentPlant() === 'ALL' ? (item.plant || 'BEC') : currentPlant();
-      document.getElementById('raIdInput').value = item.id || `${plant}-RA-${Date.now().toString().slice(-3)}`;
-      document.getElementById('raDeptInput').value = item.dept || 'Manufacturing';
-      document.getElementById('raProcessInput').value = item.scope || '';
-      document.getElementById('raFloorInput').value = item.floor || '';
-      document.getElementById('raOwnerInput').value = item.owner || '';
-      document.getElementById('raDateInput').value = new Date().toISOString().slice(0,10);
-      document.getElementById('raRowsBody').innerHTML = '';
-      addRaRow({ activity: item.scope || '', target_date: item.target_date || suggestDateByPriority(item.priority) });
-      document.getElementById('raModal').classList.remove('hidden');
-    }
+<div class="modal-backdrop" id="gridModal">
+  <div class="modal">
+    <h3>Add 4x4 Risk Grid Entry</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plant</label><select id="grPlant"></select></div>
+      <div class="form-group"><label>Department</label><select id="grDept"><option>Manufacturing</option><option>Cutting</option><option>Engineering</option><option>Warehouse</option><option>Administration</option><option>OHS</option><option>HR</option></select></div>
+      <div class="form-group full"><label>Hazard / Risk Event</label><input type="text" id="grEvent" placeholder="Describe risk scenario"></div>
+      <div class="form-group"><label>RIV Impact (1-4)</label><select id="grRivI"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="form-group"><label>RIV Likelihood (1-4)</label><select id="grRivL"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="form-group full"><label>Mitigation Controls</label><input type="text" id="grMit" placeholder="Control measures"></div>
+      <div class="form-group"><label>Owner (Who)</label><input type="text" id="grWho" placeholder="OHS / Engineering"></div>
+      <div class="form-group"><label>Target Date (When)</label><input type="date" id="grWhen" value="2026-12-31"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('gridModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitGrid()">Add to Risk Grid</button>
+    </div>
+  </div>
+</div>
 
-    async function submitRaModal() {
-      const plant = currentPlant() === 'ALL' ? 'BEC' : currentPlant();
-      const monthKey = currentMonth(), basis = document.getElementById('raBasisInput').value, rows = collectRaRows();
-      const ra = {
-        plant, id: document.getElementById('raIdInput').value.trim(), dept: document.getElementById('raDeptInput').value,
-        process: document.getElementById('raProcessInput').value.trim(), floor: document.getElementById('raFloorInput').value.trim(),
-        owner: document.getElementById('raOwnerInput').value.trim(), date: document.getElementById('raDateInput').value
-      };
-      const summary = { red: 0, amber: 0, green: 0 };
-      rows.forEach(r => {
-        summary[basis === 'residual' ? r.res_band : r.init_band]++;
-        if (r.init_band === 'red' || r.init_band === 'amber') {
-          state.risk_grid.push({ plant, id: Date.now()+Math.random(), date: ra.date, dept: ra.dept, category: r.category, event: r.hazard||r.activity, riv_l: r.init_l, riv_i: r.init_s, miv_l: r.res_l, miv_i: r.res_s, status: r.res_band==='green'?'Mitigated':'In Progress' });
-        }
-      });
-      let pRow = state.risk_profile.find(x => x.plant === plant && String(x.month).startsWith(monthKey) && x.dept === ra.dept);
-      if (!pRow) { pRow = { plant, month: monthKey, dept: ra.dept, prev_red:0, prev_amber:0, prev_green:0, new_red:0, new_amber:0, new_green:0 }; state.risk_profile.push(pRow); }
-      pRow.new_red += summary.red; pRow.new_amber += summary.amber; pRow.new_green += summary.green;
-      saveLocal(); renderAll();
-      document.getElementById('raModal').classList.add('hidden');
-      await postToGas({ action: 'saveAnnexure1RA', plant, month: monthKey, profileBasis: basis, ra, rows });
-      await syncFromGas();
-    }
+<script>
+const STORAGE_KEY = 'hs_multiplant_ohs_db_v3';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQk-a78CKbLA6JFJI40JoRKYuT4c0BtT_zMxRjBOMh7gqi-u9qPw4VWr93LpZ6p_nc/exec';
 
-    function autoGenerateSchedule() {
-      state.inventory.forEach(it => { if (!it.target_date) it.target_date = suggestDateByPriority(it.priority); });
-      saveLocal(); renderInventory();
-    }
+const TRANSITION_FIELDS = [
+  'red_to_amber', 'red_to_green', 'amber_to_green',
+  'green_to_amber', 'green_to_red', 'amber_to_red'
+];
 
-    async function saveSchedule() {
-      const updates = [];
-      document.querySelectorAll('.inv-date').forEach(inp => {
-        const it = state.inventory[Number(inp.dataset.idx)];
-        if (it) { it.target_date = inp.value; updates.push({ plant: it.plant, id: it.id, target_date: inp.value }); }
-      });
-      saveLocal();
-      await postToGas({ action: 'batchSaveSchedule', updates });
-      alert('Schedule saved!');
-    }
+const ANNEXURE_CATEGORIES = [
+  'Electricity', 'Ergonomics', 'Fire and Explosion', 'Gravity',
+  'Hazardous Materials', 'Psychological Factors', 'Radiation', 'Temperature',
+  'Transport', 'Work Environment', 'Work Equipment', 'Unsafe Act',
+  'Unsafe Condition', 'Other'
+];
 
-    function downloadTemplate() {
-      const ws = XLSX.utils.json_to_sheet([{ ra_id:'BEC-RA-10', plant:'BEC', dept:'Manufacturing', floor:'Ground Floor', owner:'Safety Lead', process:'Sewing Line 01', activity:'Guard check', condition:'Routine', category:'Work Equipment', hazard:'Moving parts', who:'Employees', init_l:4, init_s:4, controls:'Guard', res_l:2, res_s:2, target_date:addDaysIso(14) }]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Annexure1_Import');
-      XLSX.writeFile(wb, 'Annexure1_RA_Template.xlsx');
-    }
+let db = {
+  plants: [
+    { plant_code: 'BEC', plant_name: 'Brandix Essentials Central', cluster: 'Cluster A', location: 'Colombo', ohs_lead: 'OHS Lead - BEC', status: 'Active' },
+    { plant_code: 'BEL', plant_name: 'Brandix Essentials Logistics', cluster: 'Cluster A', location: 'Avissawella', ohs_lead: 'OHS Lead - BEL', status: 'Active' },
+    { plant_code: 'BLI', plant_name: 'Brandix Lingerie Site 3', cluster: 'Cluster B', location: 'Koggala', ohs_lead: 'OHS Lead - BLI', status: 'Active' },
+    { plant_code: 'BAW', plant_name: 'Brandix Apparel Welisara', cluster: 'Cluster B', location: 'Welisara', ohs_lead: 'OHS Lead - BAW', status: 'Active' }
+  ],
+  risk_profile: [],
+  risk_grid: [],
+  inventory: [],
+  ra3w: [],
+  ra_forms: []
+};
 
-    async function handleExcelUpload(e) {
-      const file = e.target.files[0]; if (!file) return;
-      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-      const grouped = {};
-      rows.forEach(r => {
-        const plant = String(r.plant || (currentPlant()==='ALL'?'BEC':currentPlant())).trim().toUpperCase();
-        const raId = String(r.ra_id || `RA-${Date.now()}`).trim();
-        const k = `${plant}__${raId}`;
-        if (!grouped[k]) grouped[k] = { ra: { plant, id: raId, dept: r.dept||'Manufacturing', floor: r.floor||'', owner: r.owner||'', process: r.process||'', date: new Date().toISOString().slice(0,10) }, rows: [] };
-        grouped[k].rows.push({ activity: r.activity||'', condition: r.condition||'Routine', category: r.category||'Other', hazard: r.hazard||'', who: r.who||'Employees', init_l: Number(r.init_l||1), init_s: Number(r.init_s||1), controls: r.controls||'', res_l: Number(r.res_l||1), res_s: Number(r.res_s||1), target_date: r.target_date||addDaysIso(14) });
-      });
-      for (const k of Object.keys(grouped)) {
-        const g = grouped[k];
-        await postToGas({ action: 'saveAnnexure1RA', plant: g.ra.plant, month: currentMonth(), profileBasis: document.getElementById('raBasisInput').value||'initial', ra: g.ra, rows: g.rows });
+let plantChart = null;
+let deptChart = null;
+let lastLocalMutationAt = 0;
+
+function toNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function addDaysIso(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + Number(days || 14));
+  return d.toISOString().slice(0, 10);
+}
+
+function suggestDateByPriority(priority) {
+  const p = String(priority || 'Medium').toLowerCase();
+  if (p.includes('high') || p.includes('red')) return addDaysIso(7);
+  if (p.includes('low') || p.includes('green')) return addDaysIso(45);
+  return addDaysIso(21);
+}
+
+function scoreBand5x5(score) {
+  if (score >= 15) return { label: 'Red', key: 'red', cls: 'badge-red' };
+  if (score >= 8) return { label: 'Amber', key: 'amber', cls: 'badge-amber' };
+  return { label: 'Green', key: 'green', cls: 'badge-green' };
+}
+
+function scoreBand4x4(score) {
+  if (score >= 12) return { label: 'Red', key: 'red', cls: 'badge-red' };
+  if (score >= 6) return { label: 'Amber', key: 'amber', cls: 'badge-amber' };
+  return { label: 'Green', key: 'green', cls: 'badge-green' };
+}
+
+function createEmptyProfileRow(plant, month, dept) {
+  return {
+    plant: String(plant || '').trim(),
+    month: normalizeMonthStr(month),
+    dept: String(dept || '').trim(),
+    prev_red: 0, prev_amber: 0, prev_green: 0,
+    new_red: 0, new_amber: 0, new_green: 0,
+    red_to_amber: 0, red_to_green: 0, amber_to_green: 0,
+    green_to_amber: 0, green_to_red: 0, amber_to_red: 0
+  };
+}
+
+function normalizeMonthStr(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4}-\d{2})/);
+  if (m) {
+    if (s.indexOf('T') !== -1 || s.length > 7) {
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit' }).formatToParts(dt);
+        const y = parts.find(p => p.type === 'year')?.value;
+        const mo = parts.find(p => p.type === 'month')?.value;
+        if (y && mo) return `${y}-${mo}`;
       }
-      e.target.value = '';
-      await syncFromGas();
-      alert('Uploaded & synced!');
     }
+    return m[1];
+  }
+  return s;
+}
 
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('monthInput').value = new Date().toISOString().slice(0,7);
-      loadLocal();
-      document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
-      }));
-      document.getElementById('syncBtn').addEventListener('click', syncFromGas);
-      document.getElementById('plantSelect').addEventListener('change', renderAll);
-      document.getElementById('monthInput').addEventListener('change', renderAll);
-      document.getElementById('openRaModalBtn').addEventListener('click', () => openRaModalForItem(''));
-      document.getElementById('closeRaModalBtn').addEventListener('click', () => document.getElementById('raModal').classList.add('hidden'));
-      document.getElementById('addRaRowBtn').addEventListener('click', () => addRaRow());
-      document.getElementById('raBasisInput').addEventListener('change', updateRaSummary);
-      document.getElementById('submitRaBtn').addEventListener('click', submitRaModal);
-      document.getElementById('autoScheduleBtn').addEventListener('click', autoGenerateSchedule);
-      document.getElementById('saveScheduleBtn').addEventListener('click', saveSchedule);
-      document.getElementById('downloadTemplateBtn').addEventListener('click', downloadTemplate);
-      document.getElementById('excelUploadInput').addEventListener('change', handleExcelUpload);
-      document.getElementById('rolloverBtn').addEventListener('click', async () => {
-        const plant = currentPlant() === 'ALL' ? 'BEC' : currentPlant();
-        const fromMonth = currentMonth();
-        const [y, m] = fromMonth.split('-').map(Number);
-        const next = new Date(y, m, 1);
-        const toMonth = `${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,'0')}`;
-        await postToGas({ action: 'rolloverMonth', plant, fromMonth, toMonth });
-        await syncFromGas();
-      });
+function formatDateClean(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  return s;
+}
+
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        db = {
+          plants: Array.isArray(parsed.plants) && parsed.plants.length ? parsed.plants : db.plants,
+          risk_profile: Array.isArray(parsed.risk_profile) ? parsed.risk_profile : [],
+          risk_grid: Array.isArray(parsed.risk_grid) ? parsed.risk_grid : [],
+          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+          ra3w: Array.isArray(parsed.ra3w) ? parsed.ra3w : [],
+          ra_forms: Array.isArray(parsed.ra_forms) ? parsed.ra_forms : []
+        };
+      }
+    } catch (e) {}
+  }
+  populatePlantDropdowns();
+  renderAll();
+  syncFromGoogleSheets();
+}
+
+function saveLocal() {
+  lastLocalMutationAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+function updateSyncUI(online, label) {
+  document.getElementById('syncDot').className = online ? 'dot online' : 'dot';
+  document.getElementById('syncText').textContent = label;
+}
+
+function clearMonthFilter() {
+  document.getElementById('monthSelect').value = '';
+  renderAll();
+}
+
+async function syncFromGoogleSheets() {
+  const syncStartedAt = Date.now();
+  updateSyncUI(true, 'Syncing...');
+  try {
+    const res = await fetch(DEFAULT_GAS_URL + '?action=getAll&plant=ALL');
+    const json = await res.json();
+    if (json.status === 'ok') {
+      if (lastLocalMutationAt > syncStartedAt) {
+        updateSyncUI(true, 'Saved Locally');
+        return;
+      }
+      if (Array.isArray(json.plants) && json.plants.length) db.plants = json.plants;
+      db.risk_profile = Array.isArray(json.risk_profile) ? json.risk_profile : [];
+      db.risk_grid = Array.isArray(json.risk_grid) ? json.risk_grid : [];
+      db.inventory = Array.isArray(json.inventory) ? json.inventory : [];
+      db.ra3w = Array.isArray(json.ra3w) ? json.ra3w : [];
+      db.ra_forms = Array.isArray(json.ra_forms) ? json.ra_forms : [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      populatePlantDropdowns();
       renderAll();
+      updateSyncUI(true, 'Live Sync');
+    } else {
+      updateSyncUI(false, 'Sync Error');
+    }
+  } catch (err) {
+    updateSyncUI(false, 'Offline');
+  }
+}
+
+async function postToGas(payload) {
+  updateSyncUI(true, 'Saving...');
+  try {
+    await fetch(DEFAULT_GAS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
     });
-  </script>
+    setTimeout(() => syncFromGoogleSheets(), 1800);
+  } catch (e) {}
+}
+
+function populatePlantDropdowns() {
+  const mainSel = document.getElementById('plantSelect');
+  const curVal = mainSel.value || 'ALL';
+  mainSel.innerHTML = '<option value="ALL">ALL PLANTS (Corporate Roll-up)</option>';
+  db.plants.forEach(p => {
+    mainSel.innerHTML += `<option value="${p.plant_code}">${p.plant_code} - ${p.plant_name}</option>`;
+  });
+  mainSel.value = curVal;
+
+  ['inPlant', 'trPlant', 'auPlant', 'grPlant', 'axPlant'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '';
+    db.plants.forEach(p => {
+      el.innerHTML += `<option value="${p.plant_code}">${p.plant_code} - ${p.plant_name}</option>`;
+    });
+    if (curVal !== 'ALL') el.value = curVal;
+  });
+}
+
+function onPlantChange() { populatePlantDropdowns(); renderAll(); }
+function getSelectedPlant() { return document.getElementById('plantSelect').value; }
+function getSelectedMonth() { return document.getElementById('monthSelect').value; }
+
+function filterPlant(arr) {
+  const p = getSelectedPlant();
+  if (p === 'ALL') return arr;
+  return arr.filter(x => String(x.plant || '').trim().toUpperCase() === p.toUpperCase());
+}
+
+function filterMonthGeneric(arr, selMonth, dateField) {
+  if (!selMonth) return arr;
+  return arr.filter(item => normalizeMonthStr(item.month || item[dateField] || '') === selMonth);
+}
+
+function calcProfileRow(r) {
+  const prevR = toNum(r.prev_red), prevA = toNum(r.prev_amber), prevG = toNum(r.prev_green);
+  const newR = toNum(r.new_red), newA = toNum(r.new_amber), newG = toNum(r.new_green);
+  const r2a = toNum(r.red_to_amber), r2g = toNum(r.red_to_green), a2g = toNum(r.amber_to_green);
+  const g2a = toNum(r.green_to_amber), g2r = toNum(r.green_to_red), a2r = toNum(r.amber_to_red);
+  const currR = Math.max(0, prevR + newR - r2a - r2g + g2r + a2r);
+  const currA = Math.max(0, prevA + newA + r2a + g2a - a2g - a2r);
+  const currG = Math.max(0, prevG + newG + r2g + a2g - g2a - g2r);
+  return { currR, currA, currG, total: currR + currA + currG };
+}
+
+function renderAll() {
+  const selPlant = getSelectedPlant();
+  const selMonth = getSelectedMonth();
+  const profFiltered = filterMonthGeneric(filterPlant(db.risk_profile), selMonth, 'month');
+  let profTotal = 0;
+  profFiltered.forEach(r => { profTotal += calcProfileRow(r).total; });
+
+  let totR = 0, totA = 0, totG = 0;
+  const deptMap = {};
+
+  if (profTotal > 0) {
+    profFiltered.forEach(r => {
+      const c = calcProfileRow(r);
+      totR += c.currR; totA += c.currA; totG += c.currG;
+      deptMap[r.dept] = (deptMap[r.dept] || 0) + c.total;
+    });
+    document.getElementById('dashboardSourceNote').textContent = `Showing Risk_Profile monthly counts (${selMonth || 'All Months'}).`;
+  } else {
+    const gridFiltered = filterMonthGeneric(filterPlant(db.risk_grid), selMonth, 'date');
+    gridFiltered.forEach(g => {
+      const b = scoreBand4x4(toNum(g.riv_i) * toNum(g.riv_l));
+      if (b.key === 'red') totR++; else if (b.key === 'amber') totA++; else totG++;
+      const d = g.dept || 'General';
+      deptMap[d] = (deptMap[d] || 0) + 1;
+    });
+    document.getElementById('dashboardSourceNote').textContent = `Showing Risk_Grid summary (${selMonth || 'All Months'}).`;
+  }
+
+  const grand = totR + totA + totG;
+  document.getElementById('kpiTotal').textContent = grand.toLocaleString();
+  document.getElementById('kpiScopeLabel').textContent = selPlant === 'ALL' ? `Across ${db.plants.length} Plants (${selMonth || 'All Months'})` : `Plant: ${selPlant} (${selMonth || 'All Months'})`;
+  document.getElementById('kpiRed').textContent = totR.toLocaleString();
+  document.getElementById('kpiAmber').textContent = totA.toLocaleString();
+  document.getElementById('kpiGreen').textContent = totG.toLocaleString();
+  document.getElementById('kpiRedPct').textContent = grand ? ((totR/grand)*100).toFixed(1) + '% of active risks' : '0%';
+  document.getElementById('kpiAmberPct').textContent = grand ? ((totA/grand)*100).toFixed(1) + '% of active risks' : '0%';
+  document.getElementById('kpiGreenPct').textContent = grand ? ((totG/grand)*100).toFixed(1) + '% of active risks' : '0%';
+
+  renderPlantSummary(selMonth);
+  renderProfileTable(profFiltered);
+  renderGridTable(selMonth);
+  renderInventoryTable();
+  renderAuditTable(selMonth);
+  renderPlantsMaster();
+  renderCharts(selMonth, deptMap);
+}
+
+function renderPlantSummary(selMonth) {
+  const tbody = document.getElementById('plantSummaryBody');
+  tbody.innerHTML = '';
+  db.plants.forEach(p => {
+    const pRows = filterMonthGeneric(db.risk_profile.filter(r => String(r.plant || '').trim().toUpperCase() === p.plant_code.toUpperCase()), selMonth, 'month');
+    let prevT = 0, newT = 0, rSum = 0, aSum = 0, gSum = 0;
+    pRows.forEach(r => {
+      prevT += toNum(r.prev_red) + toNum(r.prev_amber) + toNum(r.prev_green);
+      newT += toNum(r.new_red) + toNum(r.new_amber) + toNum(r.new_green);
+      const c = calcProfileRow(r);
+      rSum += c.currR; aSum += c.currA; gSum += c.currG;
+    });
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="badge badge-plant">${p.plant_code}</span></td>
+        <td><strong>${p.plant_name}</strong></td><td>${p.cluster}</td><td>${p.location}</td>
+        <td class="num">${prevT}</td><td class="num">+${newT}</td>
+        <td class="num"><span class="badge badge-red">${rSum}</span></td>
+        <td class="num"><span class="badge badge-amber">${aSum}</span></td>
+        <td class="num"><span class="badge badge-green">${gSum}</span></td>
+        <td class="num"><strong>${rSum + aSum + gSum}</strong></td>
+        <td><button class="btn btn-sm btn-outline" onclick="document.getElementById('plantSelect').value='${p.plant_code}'; onPlantChange();">Open Plant</button></td>
+      </tr>
+    `;
+  });
+}
+
+function renderProfileTable(rows) {
+  const tbody = document.getElementById('profileTableBody');
+  tbody.innerHTML = rows.map(r => {
+    const c = calcProfileRow(r);
+    return `<tr>
+      <td><span class="badge badge-plant">${r.plant}</span></td><td>${normalizeMonthStr(r.month)}</td><td><strong>${r.dept}</strong></td>
+      <td class="num">${toNum(r.prev_red)}</td><td class="num">${toNum(r.prev_amber)}</td><td class="num">${toNum(r.prev_green)}</td>
+      <td class="num">${toNum(r.new_red)}</td><td class="num">${toNum(r.new_amber)}</td><td class="num">${toNum(r.new_green)}</td>
+      <td class="num">${toNum(r.red_to_amber)}</td><td class="num">${toNum(r.red_to_green)}</td><td class="num">${toNum(r.amber_to_green)}</td>
+      <td class="num">${toNum(r.green_to_amber)}</td><td class="num">${toNum(r.green_to_red)}</td><td class="num">${toNum(r.amber_to_red)}</td>
+      <td class="num"><span class="badge badge-red">${c.currR}</span></td>
+      <td class="num"><span class="badge badge-amber">${c.currA}</span></td>
+      <td class="num"><span class="badge badge-green">${c.currG}</span></td>
+      <td class="num"><strong>${c.total}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderGridTable(selMonth) {
+  const tbody = document.getElementById('gridTableBody');
+  const rows = filterMonthGeneric(filterPlant(db.risk_grid), selMonth, 'date');
+  tbody.innerHTML = rows.map(g => {
+    const sc = toNum(g.riv_i) * toNum(g.riv_l);
+    const b = scoreBand4x4(sc);
+    let mivHtml = '<span style="color:var(--text-muted)">Pending</span>';
+    if (g.miv_i && g.miv_l) {
+      const msc = toNum(g.miv_i) * toNum(g.miv_l);
+      const mb = scoreBand4x4(msc);
+      mivHtml = `<span class="badge ${mb.cls}">${msc} (${mb.label})</span>`;
+    }
+    return `<tr>
+      <td><span class="badge badge-plant">${g.plant}</span></td><td>#${g.id}</td><td>${formatDateClean(g.date)}</td><td>${g.dept}</td><td>${g.event}</td>
+      <td><span class="badge ${b.cls}">${sc} (${b.label})</span></td><td>${g.mitigation || ''}</td><td>${mivHtml}</td><td>${g.status || ''}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="verifyMiv('${g.plant}', ${g.id})">Verify MIV</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderInventoryTable() {
+  const tbody = document.getElementById('inventoryTableBody');
+  const rows = filterPlant(db.inventory);
+  tbody.innerHTML = rows.map((item, idx) => {
+    const stCls = item.status === 'Done' ? 'badge-green' : (item.status === 'TB Review' ? 'badge-amber' : 'badge-red');
+    return `<tr>
+      <td><span class="badge badge-plant">${item.plant}</span></td><td><strong>${item.id}</strong></td>
+      <td>${item.floor || ''} - ${item.location || ''}</td><td>${item.dept || ''}</td><td>${item.owner || ''}</td><td>${item.scope || ''}</td>
+      <td>${item.priority || 'Medium'}</td>
+      <td><span class="badge ${stCls}">${item.status || 'Planned'}</span></td>
+      <td><input type="date" value="${formatDateClean(item.target_date || '')}" data-idx="${idx}" class="inv-target-input"></td>
+      <td style="display:flex;gap:4px;">
+        <button class="btn btn-sm btn-primary" onclick="openAnnexureModalForItem('${item.id}')">Fill V2</button>
+        <button class="btn btn-sm btn-outline" onclick="cycleInvStatus('${item.plant}', '${item.id}')">Status</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAuditTable(selMonth) {
+  const tbody = document.getElementById('auditTableBody');
+  const rows = filterMonthGeneric(filterPlant(db.ra3w), selMonth, 'date');
+  tbody.innerHTML = rows.map(a => {
+    const cls = a.status === 'Closed' ? 'badge-green' : 'badge-amber';
+    return `<tr>
+      <td><span class="badge badge-plant">${a.plant}</span></td><td>#${a.id}</td><td>${formatDateClean(a.date)}</td><td>${a.audit_type}</td><td>${a.location}</td>
+      <td>${a.description}</td><td>${a.action}</td><td>${a.who}</td><td>${formatDateClean(a.target_date)}</td>
+      <td><span class="badge ${cls}">${a.status}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="toggleAudit('${a.plant}', ${a.id})">Toggle</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPlantsMaster() {
+  document.getElementById('plantsMasterBody').innerHTML = db.plants.map(p => `
+    <tr>
+      <td><span class="badge badge-plant">${p.plant_code}</span></td><td><strong>${p.plant_name}</strong></td>
+      <td>${p.cluster}</td><td>${p.location}</td><td>${p.ohs_lead}</td><td><span class="badge badge-green">${p.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderCharts(selMonth, deptMap) {
+  const labels = db.plants.map(p => p.plant_code);
+  const redData = [], amberData = [], greenData = [];
+  db.plants.forEach(p => {
+    const pRows = filterMonthGeneric(db.risk_profile.filter(r => String(r.plant || '').trim().toUpperCase() === p.plant_code.toUpperCase()), selMonth, 'month');
+    let rS = 0, aS = 0, gS = 0;
+    pRows.forEach(r => { const c = calcProfileRow(r); rS += c.currR; aS += c.currA; gS += c.currG; });
+    redData.push(rS); amberData.push(aS); greenData.push(gS);
+  });
+  if (plantChart) plantChart.destroy();
+  plantChart = new Chart(document.getElementById('plantComparisonChart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Red (High)', data: redData, backgroundColor: '#ef4444' },
+      { label: 'Amber (Med)', data: amberData, backgroundColor: '#f59e0b' },
+      { label: 'Green (Low)', data: greenData, backgroundColor: '#10b981' }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Risk Profile Comparison Across Plants', color: '#f8fafc' }, legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { stacked: true, ticks: { color: '#94a3b8' } }, y: { stacked: true, ticks: { color: '#94a3b8' } } } }
+  });
+  if (deptChart) deptChart.destroy();
+  deptChart = new Chart(document.getElementById('deptBreakdownChart'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(deptMap), datasets: [{ data: Object.values(deptMap), backgroundColor: ['#38bdf8','#10b981','#f59e0b','#ef4444','#a855f7','#ec4899','#64748b'] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Active Risks by Department (' + getSelectedPlant() + ')', color: '#f8fafc' }, legend: { position: 'right', labels: { color: '#cbd5e1' } } } }
+  });
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openIntakeModal() { populatePlantDropdowns(); openModal('intakeModal'); }
+function openTransitionModal() { populatePlantDropdowns(); openModal('transModal'); }
+function openAuditModal() { populatePlantDropdowns(); openModal('auditModal'); }
+
+function openAnnexureModal(item = null) {
+  populatePlantDropdowns();
+  const plant = getSelectedPlant() === 'ALL' ? (item?.plant || 'BEC') : getSelectedPlant();
+  document.getElementById('axPlant').value = plant;
+  document.getElementById('axId').value = item?.id || `${plant}-RA-${Date.now().toString().slice(-3)}`;
+  document.getElementById('axDept').value = item?.dept || 'Manufacturing';
+  document.getElementById('axProcess').value = item?.scope || '';
+  document.getElementById('axFloor').value = item?.floor || 'Ground Floor';
+  document.getElementById('axOwner').value = item?.owner || '';
+  document.getElementById('axDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('axRowsBody').innerHTML = '';
+  addAnnexureRow({ activity: item?.scope || '', target_date: item?.target_date || suggestDateByPriority(item?.priority) });
+  openModal('annexureModal');
+}
+
+function openAnnexureModalForItem(id) {
+  const item = db.inventory.find(x => String(x.id) === String(id)) || null;
+  openAnnexureModal(item);
+}
+
+function addAnnexureRow(prefill = {}) {
+  const tr = document.createElement('tr');
+  const cats = ANNEXURE_CATEGORIES.map(c => `<option ${prefill.category === c ? 'selected' : ''}>${c}</option>`).join('');
+  const scales = [1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}</option>`).join('');
+  tr.innerHTML = `
+    <td><input class="ax-act" value="${prefill.activity || ''}" style="width:115px;"></td>
+    <td><input class="ax-cond" value="${prefill.condition || 'Routine'}" style="width:95px;"></td>
+    <td><select class="ax-cat">${cats}</select></td>
+    <td><input class="ax-haz" value="${prefill.hazard || ''}" style="width:115px;"></td>
+    <td><input class="ax-who" value="${prefill.who || 'Employees'}" style="width:105px;"></td>
+    <td><select class="ax-il">${scales}</select></td>
+    <td><select class="ax-is">${scales}</select></td>
+    <td><span class="badge badge-green ax-ib">Green</span></td>
+    <td><input class="ax-ctrl" value="${prefill.controls || ''}" style="width:115px;"></td>
+    <td><select class="ax-rl">${scales}</select></td>
+    <td><select class="ax-rs">${scales}</select></td>
+    <td><span class="badge badge-green ax-rb">Green</span></td>
+    <td><input type="date" class="ax-target" value="${prefill.target_date || addDaysIso(14)}"></td>
+    <td><button class="btn btn-sm btn-outline" onclick="this.closest('tr').remove(); updateAnnexureSummary();">×</button></td>
+  `;
+  if (prefill.init_l) tr.querySelector('.ax-il').value = prefill.init_l;
+  if (prefill.init_s) tr.querySelector('.ax-is').value = prefill.init_s;
+  if (prefill.res_l) tr.querySelector('.ax-rl').value = prefill.res_l;
+  if (prefill.res_s) tr.querySelector('.ax-rs').value = prefill.res_s;
+  tr.querySelectorAll('select').forEach(s => s.addEventListener('change', updateAnnexureSummary));
+  document.getElementById('axRowsBody').appendChild(tr);
+  updateAnnexureSummary();
+}
+
+function collectAnnexureRows() {
+  return Array.from(document.querySelectorAll('#axRowsBody tr')).map(tr => {
+    const init_l = toNum(tr.querySelector('.ax-il').value || 1);
+    const init_s = toNum(tr.querySelector('.ax-is').value || 1);
+    const res_l = toNum(tr.querySelector('.ax-rl').value || 1);
+    const res_s = toNum(tr.querySelector('.ax-rs').value || 1);
+    return {
+      activity: tr.querySelector('.ax-act').value.trim(),
+      condition: tr.querySelector('.ax-cond').value.trim(),
+      category: tr.querySelector('.ax-cat').value,
+      hazard: tr.querySelector('.ax-haz').value.trim(),
+      who: tr.querySelector('.ax-who').value.trim(),
+      init_l, init_s, init_band: scoreBand5x5(init_l * init_s),
+      controls: tr.querySelector('.ax-ctrl').value.trim(),
+      res_l, res_s, res_band: scoreBand5x5(res_l * res_s),
+      target_date: tr.querySelector('.ax-target').value
+    };
+  });
+}
+
+function updateAnnexureSummary() {
+  const basis = document.getElementById('axBasis').value;
+  const rows = collectAnnexureRows();
+  let r = 0, a = 0, g = 0;
+  document.querySelectorAll('#axRowsBody tr').forEach((tr, i) => {
+    const row = rows[i]; if (!row) return;
+    const ib = tr.querySelector('.ax-ib');
+    const rb = tr.querySelector('.ax-rb');
+    ib.textContent = row.init_band.label; ib.className = `badge ${row.init_band.cls} ax-ib`;
+    rb.textContent = row.res_band.label; rb.className = `badge ${row.res_band.cls} ax-rb`;
+    const activeKey = basis === 'residual' ? row.res_band.key : row.init_band.key;
+    if (activeKey === 'red') r++; else if (activeKey === 'amber') a++; else g++;
+  });
+  document.getElementById('axSummaryStrip').innerHTML = `
+    <span class="badge badge-red">RED: ${r}</span>
+    <span class="badge badge-amber">AMBER: ${a}</span>
+    <span class="badge badge-green">GREEN: ${g}</span>
+    <span>Rows: <strong>${rows.length}</strong></span>
+  `;
+}
+
+async function submitAnnexureRA() {
+  const plant = document.getElementById('axPlant').value;
+  const monthKey = getSelectedMonth() || new Date().toISOString().slice(0, 7);
+  const basis = document.getElementById('axBasis').value;
+  const rows = collectAnnexureRows();
+  const ra = {
+    plant,
+    id: document.getElementById('axId').value.trim(),
+    dept: document.getElementById('axDept').value,
+    process: document.getElementById('axProcess').value.trim(),
+    floor: document.getElementById('axFloor').value.trim(),
+    owner: document.getElementById('axOwner').value.trim(),
+    date: document.getElementById('axDate').value
+  };
+
+  let prof = db.risk_profile.find(r => String(r.plant).toUpperCase() === plant && normalizeMonthStr(r.month) === monthKey && r.dept === ra.dept);
+  if (!prof) { prof = createEmptyProfileRow(plant, monthKey, ra.dept); db.risk_profile.push(prof); }
+
+  rows.forEach(r => {
+    const b = basis === 'residual' ? r.res_band : r.init_band;
+    prof['new_' + b.key] = toNum(prof['new_' + b.key]) + 1;
+    if (r.init_band.key === 'red' || r.init_band.key === 'amber') {
+      db.risk_grid.push({
+        plant, id: Date.now() + Math.floor(Math.random() * 1000), date: ra.date, dept: ra.dept,
+        event: `${r.hazard || r.activity} (${ra.process})`, riv_i: r.init_s, riv_l: r.init_l,
+        mitigation: r.controls, who: ra.owner, when: r.target_date, miv_i: r.res_s, miv_l: r.res_l,
+        status: r.res_band.key === 'green' ? 'Mitigated' : 'In Progress'
+      });
+    }
+  });
+
+  saveLocal(); renderAll(); closeModal('annexureModal');
+  await postToGas({ action: 'saveAnnexure1RA', plant, month: monthKey, profileBasis: basis, ra, rows });
+}
+
+function autoGenerateSchedule() {
+  db.inventory.forEach(it => { if (!it.target_date) it.target_date = suggestDateByPriority(it.priority); });
+  saveLocal(); renderInventoryTable();
+}
+
+async function saveSchedule() {
+  const updates = [];
+  document.querySelectorAll('.inv-target-input').forEach(inp => {
+    const it = db.inventory[Number(inp.dataset.idx)];
+    if (it) { it.target_date = inp.value; updates.push({ plant: it.plant, id: it.id, target_date: inp.value }); }
+  });
+  saveLocal();
+  await postToGas({ action: 'batchSaveSchedule', updates });
+  alert('Schedule saved!');
+}
+
+function downloadAnnexureTemplate() {
+  const ws = XLSX.utils.json_to_sheet([{
+    ra_id: 'BEC-RA-10', plant: 'BEC', dept: 'Manufacturing', floor: 'Ground Floor',
+    owner: 'Safety Lead', process: 'Sewing Line 01', activity: 'Needle guard check',
+    condition: 'Routine', category: 'Work Equipment', hazard: 'Moving parts',
+    who: 'Employees', init_l: 4, init_s: 4, controls: 'Guard', res_l: 2, res_s: 2, target_date: addDaysIso(14)
+  }]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Annexure1_Import');
+  XLSX.writeFile(wb, 'Annexure1_RA_Template.xlsx');
+}
+
+async function handleExcelUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+  const grouped = {};
+  rows.forEach(r => {
+    const plant = String(r.plant || (getSelectedPlant() === 'ALL' ? 'BEC' : getSelectedPlant())).trim().toUpperCase();
+    const raId = String(r.ra_id || `RA-${Date.now()}`).trim();
+    const k = `${plant}__${raId}`;
+    if (!grouped[k]) grouped[k] = { ra: { plant, id: raId, dept: r.dept || 'Manufacturing', floor: r.floor || '', owner: r.owner || '', process: r.process || '', date: new Date().toISOString().slice(0, 10) }, rows: [] };
+    grouped[k].rows.push({
+      activity: r.activity || '', condition: r.condition || 'Routine', category: r.category || 'Other',
+      hazard: r.hazard || '', who: r.who || 'Employees', init_l: toNum(r.init_l || 1), init_s: toNum(r.init_s || 1),
+      controls: r.controls || '', res_l: toNum(r.res_l || 1), res_s: toNum(r.res_s || 1), target_date: r.target_date || addDaysIso(14)
+    });
+  });
+  for (const k of Object.keys(grouped)) {
+    const g = grouped[k];
+    await postToGas({ action: 'saveAnnexure1RA', plant: g.ra.plant, month: getSelectedMonth() || new Date().toISOString().slice(0, 7), profileBasis: 'initial', ra: g.ra, rows: g.rows });
+  }
+  e.target.value = '';
+  alert(`Uploaded ${Object.keys(grouped).length} RA batch(es)!`);
+}
+
+function addNewPlant() {
+  const code = document.getElementById('newPlantCode').value.trim().toUpperCase();
+  const name = document.getElementById('newPlantName').value.trim();
+  const cluster = document.getElementById('newPlantCluster').value.trim() || 'General';
+  const loc = document.getElementById('newPlantLoc').value.trim();
+  const lead = document.getElementById('newPlantLead').value.trim();
+  if (!code || !name) return alert('Plant Code and Name required.');
+  if (db.plants.some(p => p.plant_code === code)) return alert('Plant code exists.');
+  db.plants.push({ plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, status: 'Active' });
+  const curMonth = getSelectedMonth() || '2026-12';
+  ['Manufacturing', 'Cutting', 'Engineering', 'Warehouse', 'Administration', 'OHS', 'HR'].forEach(d => db.risk_profile.push(createEmptyProfileRow(code, curMonth, d)));
+  saveLocal(); populatePlantDropdowns(); renderAll(); closeModal('plantModal');
+  postToGas({ action: 'addPlant', plant_code: code, plant_name: name, cluster, location: loc, ohs_lead: lead, month: curMonth });
+}
+
+function submitIntake() {
+  const plant = document.getElementById('inPlant').value, dept = document.getElementById('inDept').value;
+  const floor = document.getElementById('inFloor').value, location = document.getElementById('inLocation').value || 'General Area';
+  const scope = document.getElementById('inScope').value || 'New Process', owner = document.getElementById('inOwner').value || 'Dept Lead';
+  const imp = toNum(document.getElementById('inImpact').value), lik = toNum(document.getElementById('inLikelihood').value);
+  const mit = document.getElementById('inMitigation').value || 'Standard SOP & PPE';
+  const band = scoreBand4x4(imp * lik), curMonth = getSelectedMonth() || '2026-12';
+  const newId = `${plant}-RA-${String(db.inventory.filter(x => x.plant === plant).length + 1).padStart(2, '0')}`;
+  const item = { plant, id: newId, floor, location, dept, owner, type: 'Process/Machine', scope, priority: band.key === 'red' ? 'High' : 'Medium', status: 'Done', year: 2026, target_date: suggestDateByPriority(band.key) };
+  db.inventory.push(item);
+  let prof = db.risk_profile.find(r => String(r.plant).toUpperCase() === plant && normalizeMonthStr(r.month) === curMonth && r.dept === dept);
+  if (!prof) { prof = createEmptyProfileRow(plant, curMonth, dept); db.risk_profile.push(prof); }
+  prof['new_' + band.key] = toNum(prof['new_' + band.key]) + 1;
+  let gridItem = null;
+  if (imp * lik >= 6) {
+    gridItem = { plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10), dept, event: `${scope} (${location})`, riv_i: imp, riv_l: lik, mitigation: mit, who: owner, when: item.target_date, miv_i: '', miv_l: '', status: 'In Progress' };
+    db.risk_grid.push(gridItem);
+  }
+  saveLocal(); renderAll(); closeModal('intakeModal');
+  postToGas({ action: 'addInventoryAndRisk', item, syncProfile: true, bandColor: band.label, month: curMonth, gridItem });
+}
+
+function submitTransition() {
+  const plant = document.getElementById('trPlant').value, dept = document.getElementById('trDept').value;
+  const type = document.getElementById('trType').value, count = Math.max(1, toNum(document.getElementById('trCount').value || 1));
+  const curMonth = getSelectedMonth() || '2026-12';
+  if (!TRANSITION_FIELDS.includes(type)) return;
+  let prof = db.risk_profile.find(r => String(r.plant).toUpperCase() === plant && normalizeMonthStr(r.month) === curMonth && r.dept === dept);
+  if (!prof) { prof = createEmptyProfileRow(plant, curMonth, dept); db.risk_profile.push(prof); }
+  prof[type] = toNum(prof[type]) + count;
+  saveLocal(); renderAll(); closeModal('transModal');
+  postToGas({ action: 'logTransition', plant, month: curMonth, dept, transitionType: type, count, row: prof });
+}
+
+function rolloverMonth() {
+  const plant = getSelectedPlant();
+  if (plant === 'ALL') return alert('Select a specific Plant before rolling over month.');
+  const fromMonth = getSelectedMonth();
+  if (!fromMonth) return alert('Select a specific Month first.');
+  const [y, m] = fromMonth.split('-').map(Number);
+  const nextDate = new Date(y, m, 1);
+  const toMonth = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+  const rows = db.risk_profile.filter(r => r.plant === plant && normalizeMonthStr(r.month) === fromMonth);
+  if (!rows.length) return alert('No records in ' + fromMonth);
+  rows.forEach(r => {
+    const c = calcProfileRow(r);
+    const nextRow = createEmptyProfileRow(plant, toMonth, r.dept);
+    nextRow.prev_red = c.currR; nextRow.prev_amber = c.currA; nextRow.prev_green = c.currG;
+    db.risk_profile.push(nextRow);
+  });
+  document.getElementById('monthSelect').value = toMonth;
+  saveLocal(); renderAll();
+  postToGas({ action: 'rolloverMonth', plant, fromMonth, toMonth });
+}
+
+function submitGrid() {
+  const plant = document.getElementById('grPlant').value, dept = document.getElementById('grDept').value;
+  const event = document.getElementById('grEvent').value; if (!event) return alert('Enter hazard event');
+  const g = { plant, id: db.risk_grid.length + 1, date: new Date().toISOString().slice(0,10), dept, event, riv_i: toNum(document.getElementById('grRivI').value), riv_l: toNum(document.getElementById('grRivL').value), mitigation: document.getElementById('grMit').value, who: document.getElementById('grWho').value, when: document.getElementById('grWhen').value, miv_i: '', miv_l: '', status: 'In Progress' };
+  db.risk_grid.push(g); saveLocal(); renderAll(); closeModal('gridModal');
+  postToGas({ action: 'addGridEntry', plant, month: getSelectedMonth() || '2026-12', dept, gridItem: g });
+}
+
+function verifyMiv(plant, id) {
+  const g = db.risk_grid.find(x => x.plant === plant && Number(x.id) === Number(id)); if (!g) return;
+  g.miv_i = 1; g.miv_l = 2; g.status = 'Controls Verified'; saveLocal(); renderAll();
+  postToGas({ action: 'updateGridMIV', plant, id, mitigation: g.mitigation, miv_i: 1, miv_l: 2, status: 'Controls Verified' });
+}
+
+function cycleInvStatus(plant, id) {
+  const item = db.inventory.find(x => x.plant === plant && x.id === id); if (!item) return;
+  const order = ['Not Done', 'TB Review', 'Done'];
+  item.status = order[(order.indexOf(item.status) + 1) % order.length]; saveLocal(); renderAll();
+  postToGas({ action: 'updateInventoryStatus', plant, id, status: item.status });
+}
+
+function submitAudit() {
+  const plant = document.getElementById('auPlant').value;
+  const a = { plant, id: db.ra3w.length + 1, month: 'December', date: new Date().toISOString().slice(0,10), audit_type: document.getElementById('auType').value, location: document.getElementById('auLoc').value, observed_by: document.getElementById('auObsBy').value, description: document.getElementById('auDesc').value, action: document.getElementById('auAction').value, who: document.getElementById('auWho').value, target_date: document.getElementById('auWhen').value, status: 'Pending' };
+  db.ra3w.push(a); saveLocal(); renderAll(); closeModal('auditModal');
+  postToGas({ action: 'addAudit', audit: a });
+}
+
+function toggleAudit(plant, id) {
+  const a = db.ra3w.find(x => x.plant === plant && Number(x.id) === Number(id)); if (!a) return;
+  a.status = a.status === 'Pending' ? 'Closed' : 'Pending'; saveLocal(); renderAll();
+  postToGas({ action: 'toggleAuditStatus', plant, id, status: a.status });
+}
+
+init();
+</script>
 </body>
 </html>
